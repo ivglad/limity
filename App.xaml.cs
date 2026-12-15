@@ -77,6 +77,7 @@ public partial class App : Application
         Log.Info("Starting Limity");
 
         _settings = _store.Load();
+        Loc.SetLanguage(_settings.Language);
         _theme = new ThemeManager();
         _theme.Apply(_settings.Theme, raiseEvent: false);
         _theme.ApplyPalette(_settings);
@@ -243,20 +244,20 @@ public partial class App : Application
                 {
                     var quotaName = q.Key switch
                     {
-                        "weekly" => "недельная квота",
-                        "session" => "5-часовое окно",
-                        "mcp_monthly" => "месячная квота",
+                        "weekly" => Loc.T("S_QuotaName_Weekly"),
+                        "session" => Loc.T("S_QuotaName_Session"),
+                        "mcp_monthly" => Loc.T("S_QuotaName_Monthly"),
                         _ => QuotaFormat.LocalizeQuotaLabel(q, a.Provider)
                     };
                     if (_settings.ResetNotifications && prev.resetAt.HasValue && q.ResetAt.HasValue &&
                         q.ResetAt.Value > prev.resetAt.Value && q.ResetAt.Value > now &&
                         (q.ResetAt.Value - prev.resetAt.Value) > TimeSpan.FromHours(1))
                     {
-                        messages.Add(($"Квота сброшена. {displayName}: {quotaName}, осталось {Math.Round(pct):0}%.", System.Windows.Forms.ToolTipIcon.Info));
+                        messages.Add((Loc.F("S_Alert_QuotaReset", displayName, quotaName, (int)Math.Round(pct)), System.Windows.Forms.ToolTipIcon.Info));
                     }
                     if (_settings.LowQuotaAlert && prev.pct >= _settings.LowQuotaThreshold && pct < _settings.LowQuotaThreshold)
                     {
-                        messages.Add(($"Низкая квота. {displayName}: {quotaName}, осталось {Math.Round(pct):0}%.", System.Windows.Forms.ToolTipIcon.Warning));
+                        messages.Add((Loc.F("S_Alert_LowQuota", displayName, quotaName, (int)Math.Round(pct)), System.Windows.Forms.ToolTipIcon.Warning));
                     }
                 }
             }
@@ -431,11 +432,11 @@ public partial class App : Application
             var visibleCount = state.Accounts.Count(a => _settings.IsVisible(a));
             string sub = state.Status switch
             {
-                ConnectionStatusKind.Ok => $"Подключено, {QuotaFormat.AccountsCount(visibleCount)}",
-                ConnectionStatusKind.Offline => "Нет связи",
-                ConnectionStatusKind.AuthError => "Доступ запрещён",
-                ConnectionStatusKind.NotConfigured => "Не настроено",
-                _ => "Подключение…"
+                ConnectionStatusKind.Ok => Loc.F("S_Context_ConnectedFormat", QuotaFormat.AccountsCount(visibleCount)),
+                ConnectionStatusKind.Offline => Loc.T("S_Status_Offline"),
+                ConnectionStatusKind.AuthError => Loc.T("S_Status_AuthError"),
+                ConnectionStatusKind.NotConfigured => Loc.T("S_Status_NotConfigured"),
+                _ => Loc.T("S_Status_Connecting")
             };
             var appName = string.IsNullOrWhiteSpace(_settings.AppName) ? "Limity" : _settings.AppName.Trim();
             var menu = new ContextMenuWindow(appName, sub, Autostart.IsEnabled() || _settings.StartWithWindows, _theme.IsDark);
@@ -497,6 +498,11 @@ public partial class App : Application
         _store.Save(_settings);
         _quota.UpdateSettings(_settings);
 
+        if (change.HasFlag(SettingsChange.Language))
+        {
+            Loc.SetLanguage(_settings.Language);
+            RefreshLocalization();
+        }
         if (change.HasFlag(SettingsChange.Theme))
         {
             _theme.Apply(_settings.Theme);
@@ -538,6 +544,19 @@ public partial class App : Application
         }
     }
 
+    private void RefreshLocalization()
+    {
+        _settingsWindow?.ApplyLanguage();
+        _menu?.Close();
+        if (_flyout != null)
+        {
+            _flyout.Title = string.IsNullOrWhiteSpace(_settings.AppName) ? "Limity" : _settings.AppName;
+            _flyout.ViewModel.Update(_quota.State, _settings);
+        }
+        _strip?.UpdateState(_quota.State, _settings);
+        _tray.Update(_quota.State, _settings, _theme.SystemDark);
+    }
+
     private async Task ApplyStrategyAsync(string provider, string strategy)
     {
         try
@@ -553,7 +572,7 @@ public partial class App : Application
         catch (Exception ex)
         {
             Log.Error($"Routing strategy update failed for {provider}", ex);
-            NotifyRoutingError("Не удалось изменить стратегию провайдера");
+            NotifyRoutingError(Loc.T("S_Error_StrategyFailed"));
         }
     }
 
@@ -572,7 +591,7 @@ public partial class App : Application
         catch (Exception ex)
         {
             Log.Error("Account priority update failed", ex);
-            NotifyRoutingError("Не удалось изменить приоритет аккаунта");
+            NotifyRoutingError(Loc.T("S_Error_PriorityFailed"));
             _ = _quota.RefreshConnectionsAsync(force: true);
         }
     }
@@ -592,7 +611,7 @@ public partial class App : Application
         catch (Exception ex)
         {
             Log.Error("Account active state update failed", ex);
-            NotifyRoutingError(active ? "Не удалось включить аккаунт" : "Не удалось отключить аккаунт");
+            NotifyRoutingError(Loc.T(active ? "S_Error_EnableFailed" : "S_Error_DisableFailed"));
             _ = _quota.RefreshConnectionsAsync(force: true);
         }
     }
@@ -600,8 +619,8 @@ public partial class App : Application
     private static string ScopeMessage(OmniRouteAuthException ex)
     {
         string need = string.IsNullOrWhiteSpace(ex.RequiredScope) ? "admin" : ex.RequiredScope!;
-        string have = string.IsNullOrWhiteSpace(ex.HaveScope) ? "" : $" (сейчас {ex.HaveScope})";
-        return $"Нужен токен OmniRoute с областью {need}{have}. Создайте его в OmniRoute → Settings → Access Tokens и укажите в настройках Limity.";
+        string have = string.IsNullOrWhiteSpace(ex.HaveScope) ? "" : Loc.F("S_ScopeCurrentSuffix", ex.HaveScope);
+        return Loc.F("S_ScopeRequiredFormat", need, have);
     }
 
     private void NotifyRoutingError(string message)

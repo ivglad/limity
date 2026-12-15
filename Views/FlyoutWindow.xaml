@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:Limity"
-        Title="Квоты OmniRoute"
+        Title="{DynamicResource S_Flyout_WindowTitle}"
         Width="392" SizeToContent="Height"
         WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
         Background="Transparent" FontFamily="Segoe UI Variable, Segoe UI"
@@ -240,7 +240,7 @@
               <local:QuotaBar Value="{Binding Windows[0].BarPercent, Mode=OneWay}" Style="{StaticResource CompactBarStyle}" VerticalAlignment="Center"/>
               <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="10,0,0,0" VerticalAlignment="Center">
                 <TextBlock Text="{Binding Windows[0].PercentValueText}" Style="{StaticResource CompactPercentTextStyle}"/>
-                <TextBlock Text="осталось" FontSize="11" Foreground="{DynamicResource TextTertiary}" Margin="3,0,0,0"
+                <TextBlock Text="{DynamicResource S_Flyout_Left}" FontSize="11" Foreground="{DynamicResource TextTertiary}" Margin="3,0,0,0"
                            VerticalAlignment="Center" Visibility="{Binding Windows[0].LeftVisibility}"/>
               </StackPanel>
             </Grid>
@@ -278,7 +278,7 @@
                        Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
               <TextBlock Text="{Binding PercentValueText}" Style="{StaticResource PercentTextStyle}"/>
-              <TextBlock Text="осталось" FontSize="11" Foreground="{DynamicResource TextTertiary}" Margin="3,0,0,0"
+              <TextBlock Text="{DynamicResource S_Flyout_Left}" FontSize="11" Foreground="{DynamicResource TextTertiary}" Margin="3,0,0,0"
                          VerticalAlignment="Center" Visibility="{Binding LeftVisibility}"/>
             </StackPanel>
           </Grid>
@@ -430,7 +430,7 @@
                        TextTrimming="CharacterEllipsis"/>
           </StackPanel>
         </StackPanel>
-        <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" Click="Refresh_Click" ToolTip="Обновить (F5)">
+        <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" Click="Refresh_Click" ToolTip="{DynamicResource S_Flyout_RefreshTooltip}">
           <TextBlock x:Name="RefreshGlyph" Text="&#xE72C;" FontFamily="Segoe Fluent Icons" FontSize="15"
                      RenderTransformOrigin="0.5,0.5">
             <TextBlock.RenderTransform>
@@ -438,7 +438,7 @@
             </TextBlock.RenderTransform>
           </TextBlock>
         </Button>
-        <Button Grid.Column="3" Style="{StaticResource IconButtonStyle}" Click="Settings_Click" ToolTip="Настройки (Ctrl+,)">
+        <Button Grid.Column="3" Style="{StaticResource IconButtonStyle}" Click="Settings_Click" ToolTip="{DynamicResource S_Flyout_SettingsTooltip}">
           <TextBlock Text="&#xE713;" FontFamily="Segoe Fluent Icons" FontSize="15"/>
         </Button>
       </Grid>
@@ -484,7 +484,7 @@
           <TextBlock Text="{Binding UpdatedText}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"/>
           <Button Grid.Column="1" Style="{StaticResource LinkButtonStyle}" Click="OpenDashboard_Click">
             <StackPanel Orientation="Horizontal">
-              <TextBlock Text="Открыть дашборд" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource Accent}"/>
+              <TextBlock Text="{DynamicResource S_OpenDashboard}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource Accent}"/>
               <TextBlock Text="&#xE8A7;" FontFamily="Segoe Fluent Icons" FontSize="11" Margin="5,0,0,0"
                          Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
             </StackPanel>

@@ -15,6 +15,7 @@ public sealed class AppSettings
     public bool LowQuotaAlert { get; set; } = true;
     public bool ResetNotifications { get; set; } = true;
     public bool StartWithWindows { get; set; } = false;
+    public string Language { get; set; } = "ru"; // ru | en
     public string Theme { get; set; } = "system"; // system | dark | light
     public bool ShowTaskbarStrip { get; set; } = true;
     public string StripPosition { get; set; } = "auto"; // auto | left | right

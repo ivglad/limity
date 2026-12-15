@@ -97,6 +97,7 @@ public sealed class SettingsStore
             if (s.LowQuotaThreshold >= 100) { s.LowQuotaThreshold = 99; s.FullThresholdPercent = 100; }
             else s.FullThresholdPercent = Math.Min(100, s.LowQuotaThreshold + 1);
         }
+        s.Language = Loc.Normalize(s.Language);
         if (s.Theme is not ("system" or "dark" or "light")) s.Theme = "system";
         if (s.StripPosition is not ("auto" or "left" or "right")) s.StripPosition = "auto";
         s.ColorLow = NormalizeHex(s.ColorLow);

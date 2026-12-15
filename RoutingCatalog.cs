@@ -6,16 +6,19 @@ public sealed record RoutingOption(string Value, string Title, string Descriptio
 
 public static class RoutingCatalog
 {
-    public static readonly RoutingOption[] ProviderOptions =
+    private static readonly (string Value, string TitleKey, string DescriptionKey)[] OptionKeys =
     [
-        new("priority", "По приоритету", "Выбирать аккаунт с меньшим номером приоритета"),
-        new("fill-first", "Заполнять первый", "Использовать первый доступный аккаунт, пока у него есть квота"),
-        new("round-robin", "По кругу", "Равномерно чередовать аккаунты"),
-        new("p2c", "Power of two choices", "Из двух случайных аккаунтов выбрать менее загруженный"),
-        new("random", "Случайный", "Выбирать случайный аккаунт"),
-        new("least-used", "Реже используемый", "Выбирать аккаунт с наименьшим числом запросов"),
-        new("expiry-first", "Сначала с ближайшим сбросом", "Предпочитать аккаунт, чья квота сбрасывается раньше")
+        ("priority", "S_Route_PriorityTitle", "S_Route_PriorityDesc"),
+        ("fill-first", "S_Route_FillFirstTitle", "S_Route_FillFirstDesc"),
+        ("round-robin", "S_Route_RoundRobinTitle", "S_Route_RoundRobinDesc"),
+        ("p2c", "S_Route_P2CTitle", "S_Route_P2CDesc"),
+        ("random", "S_Route_RandomTitle", "S_Route_RandomDesc"),
+        ("least-used", "S_Route_LeastUsedTitle", "S_Route_LeastUsedDesc"),
+        ("expiry-first", "S_Route_ExpiryFirstTitle", "S_Route_ExpiryFirstDesc")
     ];
+
+    public static RoutingOption[] ProviderOptions =>
+        OptionKeys.Select(o => new RoutingOption(o.Value, Loc.T(o.TitleKey), Loc.T(o.DescriptionKey))).ToArray();
 
     private static RoutingOption? Find(string value) =>
         ProviderOptions.FirstOrDefault(o => string.Equals(o.Value, value, StringComparison.OrdinalIgnoreCase));
@@ -25,7 +28,9 @@ public static class RoutingCatalog
         var own = routing?.StrategyFor(provider);
         if (!string.IsNullOrWhiteSpace(own)) return own;
         var global = routing?.GlobalFallbackStrategy;
-        return string.IsNullOrWhiteSpace(global) ? "глобально" : $"глобально: {global}";
+        return string.IsNullOrWhiteSpace(global)
+            ? Loc.T("S_Route_GlobalOnly")
+            : Loc.F("S_Route_GlobalWith", global);
     }
 
     public static string FullLabel(string provider, RoutingState? routing)
@@ -34,7 +39,9 @@ public static class RoutingCatalog
         if (string.IsNullOrWhiteSpace(own))
         {
             var global = routing?.GlobalFallbackStrategy;
-            return string.IsNullOrWhiteSpace(global) ? "Как глобально" : $"Как глобально ({global})";
+            return string.IsNullOrWhiteSpace(global)
+                ? Loc.T("S_Route_InheritLabel")
+                : Loc.F("S_Route_InheritLabelWith", global);
         }
         var option = Find(own);
         return option != null ? $"{option.Title} ({own})" : own;
@@ -44,23 +51,25 @@ public static class RoutingCatalog
     {
         var own = routing?.StrategyFor(provider);
         if (!string.IsNullOrWhiteSpace(own))
-            return $"Стратегия выбора аккаунтов для провайдера {ProviderCatalog.Title(provider)}: {own}. Нажмите, чтобы изменить.";
+            return Loc.F("S_Route_OwnTooltipFormat", ProviderCatalog.Title(provider), own);
         var global = routing?.GlobalFallbackStrategy;
         return string.IsNullOrWhiteSpace(global)
-            ? "Стратегия не переопределена — действует глобальная стратегия OmniRoute. Нажмите, чтобы изменить."
-            : $"Стратегия не переопределена — действует глобальная стратегия OmniRoute: {global}. Нажмите, чтобы изменить.";
+            ? Loc.T("S_Route_InheritTooltip")
+            : Loc.F("S_Route_InheritTooltipWith", global);
     }
 
     public static List<RoutingOption> MenuOptions(string provider, RoutingState? routing)
     {
         var result = new List<RoutingOption>();
         var global = routing?.GlobalFallbackStrategy;
-        var inheritTitle = string.IsNullOrWhiteSpace(global) ? "Как глобально" : $"Как глобально ({global})";
-        result.Add(new RoutingOption("", inheritTitle, "Не переопределять стратегию для этого провайдера"));
+        var inheritTitle = string.IsNullOrWhiteSpace(global)
+            ? Loc.T("S_Route_InheritLabel")
+            : Loc.F("S_Route_InheritLabelWith", global);
+        result.Add(new RoutingOption("", inheritTitle, Loc.T("S_Route_InheritDesc")));
 
         var own = routing?.StrategyFor(provider);
         if (!string.IsNullOrWhiteSpace(own) && Find(own) == null)
-            result.Add(new RoutingOption(own, own, "Текущая стратегия, заданная в OmniRoute"));
+            result.Add(new RoutingOption(own, own, Loc.T("S_Route_CurrentDesc")));
 
         foreach (var option in ProviderOptions)
             result.Add(new RoutingOption(option.Value, $"{option.Title} ({option.Value})", option.Description));

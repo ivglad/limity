@@ -22,7 +22,8 @@ public enum SettingsChange
     Notifications = 64,
     Accounts = 128,
     Palette = 256,
-    Title = 512
+    Title = 512,
+    Language = 1024
 }
 
 public partial class SettingsWindow : Window
@@ -34,6 +35,7 @@ public partial class SettingsWindow : Window
     private bool _buildingAccounts;
     private RoutingState _routing = new();
     private bool _canManageRouting = true;
+    private AppState? _lastState;
 
     public event Action<SettingsChange>? Changed;
     public event Action<string, string>? StrategyChangeRequested;
@@ -54,6 +56,19 @@ public partial class SettingsWindow : Window
         UpdateStatus(state, settings);
     }
 
+    public void ApplyLanguage()
+    {
+        _loading = true;
+        _accountsSignature = "";
+        Title = Loc.F("S_SettingsWindowTitleFormat", _settings.AppName);
+        SetRadio("language", _settings.Language);
+        RefreshValueText.Text = Loc.F("S_Settings_RefreshEveryFormat",
+            QuotaFormat.FormatInterval(_settings.RefreshIntervalSeconds));
+        UpdateRangeAndSwatches();
+        if (_lastState != null) UpdateStatus(_lastState, _settings);
+        _loading = false;
+    }
+
     public void ApplyTheme(bool dark)
     {
         _isDark = dark;
@@ -68,7 +83,8 @@ public partial class SettingsWindow : Window
         TokenBox.Password = CredentialStore.GetToken() ?? "";
         AppNameBox.Text = _settings.AppName;
         HeroTitle.Text = _settings.AppName;
-        Title = "Настройки " + _settings.AppName;
+        Title = Loc.F("S_SettingsWindowTitleFormat", _settings.AppName);
+        SetRadio("language", _settings.Language);
         LiveRefreshToggle.IsChecked = _settings.LiveRefreshOnOpen;
         StripToggle.IsChecked = _settings.ShowTaskbarStrip;
         LowAlertToggle.IsChecked = _settings.LowQuotaAlert;
@@ -81,7 +97,8 @@ public partial class SettingsWindow : Window
         int idx = Array.IndexOf(AppSettings.RefreshOptions, _settings.RefreshIntervalSeconds);
         if (idx < 0) idx = 0;
         RefreshSlider.Value = idx;
-        RefreshValueText.Text = $"Каждые {QuotaFormat.FormatInterval(_settings.RefreshIntervalSeconds)}";
+        RefreshValueText.Text = Loc.F("S_Settings_RefreshEveryFormat",
+            QuotaFormat.FormatInterval(_settings.RefreshIntervalSeconds));
         UpdateRangeAndSwatches();
         _loading = false;
     }
@@ -91,15 +108,15 @@ public partial class SettingsWindow : Window
         if (LowThresholdBox == null) return;
         LowThresholdBox.Text = _settings.LowQuotaThreshold.ToString();
         FullThresholdBox.Text = _settings.FullThresholdPercent.ToString();
-        MediumRangeText.Text = $"От {_settings.LowQuotaThreshold} % до {_settings.FullThresholdPercent} %";
+        MediumRangeText.Text = Loc.F("S_Settings_MediumRangeFormat", _settings.LowQuotaThreshold, _settings.FullThresholdPercent);
         LowColorButton.Background = new SolidColorBrush(QuotaColors.Resolve(_settings, "low", _isDark));
         MediumColorButton.Background = new SolidColorBrush(QuotaColors.Resolve(_settings, "medium", _isDark));
         FullColorButton.Background = new SolidColorBrush(QuotaColors.Resolve(_settings, "full", _isDark));
         StoppedColorButton.Background = new SolidColorBrush(QuotaColors.Resolve(_settings, "stopped", _isDark));
-        LowColorButton.ToolTip = "Цвет малого уровня: " + QuotaColors.EffectiveHex(_settings, "low", _isDark);
-        MediumColorButton.ToolTip = "Цвет среднего уровня: " + QuotaColors.EffectiveHex(_settings, "medium", _isDark);
-        FullColorButton.ToolTip = "Цвет полного уровня: " + QuotaColors.EffectiveHex(_settings, "full", _isDark);
-        StoppedColorButton.ToolTip = "Цвет остановленных: " + QuotaColors.EffectiveHex(_settings, "stopped", _isDark);
+        LowColorButton.ToolTip = Loc.F("S_Settings_ColorLowTooltipFormat", QuotaColors.EffectiveHex(_settings, "low", _isDark));
+        MediumColorButton.ToolTip = Loc.F("S_Settings_ColorMediumTooltipFormat", QuotaColors.EffectiveHex(_settings, "medium", _isDark));
+        FullColorButton.ToolTip = Loc.F("S_Settings_ColorFullTooltipFormat", QuotaColors.EffectiveHex(_settings, "full", _isDark));
+        StoppedColorButton.ToolTip = Loc.F("S_Settings_ColorStoppedTooltipFormat", QuotaColors.EffectiveHex(_settings, "stopped", _isDark));
     }
 
     private void SetRadio(string group, string tag)
@@ -145,7 +162,7 @@ public partial class SettingsWindow : Window
         if (text == _settings.AppName) return;
         _settings.AppName = text;
         HeroTitle.Text = text;
-        Title = "Настройки " + text;
+        Title = Loc.F("S_SettingsWindowTitleFormat", text);
         Changed?.Invoke(SettingsChange.Title);
     }
 
@@ -192,7 +209,7 @@ public partial class SettingsWindow : Window
         if (RefreshValueText == null) return;
         int idx = Math.Clamp((int)Math.Round(e.NewValue), 0, AppSettings.RefreshOptions.Length - 1);
         int sec = AppSettings.RefreshOptions[idx];
-        RefreshValueText.Text = $"Каждые {QuotaFormat.FormatInterval(sec)}";
+        RefreshValueText.Text = Loc.F("S_Settings_RefreshEveryFormat", QuotaFormat.FormatInterval(sec));
         if (_loading) return;
         if (_settings.RefreshIntervalSeconds != sec)
         {
@@ -211,6 +228,20 @@ public partial class SettingsWindow : Window
             {
                 _settings.StripPosition = tag;
                 Changed?.Invoke(SettingsChange.Strip);
+            }
+        }
+    }
+
+    private void LanguageRadio_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        if (sender is RadioButton rb)
+        {
+            var tag = Loc.Normalize(rb.Tag?.ToString());
+            if (_settings.Language != tag)
+            {
+                _settings.Language = tag;
+                Changed?.Invoke(SettingsChange.Language);
             }
         }
     }
@@ -303,18 +334,19 @@ public partial class SettingsWindow : Window
         CommitToken();
         if (TestConnectionRequested == null) return;
         TestButton.IsEnabled = false;
-        TestButton.Content = "Проверяем…";
+        TestButton.Content = Loc.T("S_Settings_Testing");
         try
         {
             await TestConnectionRequested();
         }
         catch { }
         TestButton.IsEnabled = true;
-        TestButton.Content = "Проверить подключение";
+        TestButton.Content = Loc.T("S_Settings_TestConnection");
     }
 
     public void UpdateStatus(AppState state, AppSettings settings)
     {
+        _lastState = state;
         string pill;
         string desc;
         string dotKey;
@@ -324,35 +356,37 @@ public partial class SettingsWindow : Window
         switch (state.Status)
         {
             case ConnectionStatusKind.Ok:
-                pill = "Подключено";
+                pill = Loc.T("S_Status_Connected");
                 dotKey = "SuccessText";
                 descKey = "SuccessText";
-                var checkedAt = state.LastSuccessAt.HasValue ? state.LastSuccessAt.Value.ToString("HH:mm:ss") : "только что";
-                desc = $"Сервер доступен. Аккаунтов: {accountCount}, провайдеров с квотами: {providerCount}. Проверено в {checkedAt}";
+                var checkedAt = state.LastSuccessAt.HasValue
+                    ? state.LastSuccessAt.Value.ToString("HH:mm:ss")
+                    : Loc.T("S_Settings_JustNow");
+                desc = Loc.F("S_Settings_StatusOkFormat", accountCount, providerCount, checkedAt);
                 break;
             case ConnectionStatusKind.Offline:
-                pill = "Нет связи";
+                pill = Loc.T("S_Status_Offline");
                 dotKey = "Amber";
                 descKey = "Amber";
-                desc = "Нет связи с сервером. Проверьте адрес и сеть.";
+                desc = Loc.T("S_Settings_OfflineDesc");
                 break;
             case ConnectionStatusKind.AuthError:
-                pill = "Доступ запрещён";
+                pill = Loc.T("S_Status_AuthError");
                 dotKey = "Red";
                 descKey = "Red";
                 desc = QuotaFormat.DescribeAuthError(state.ErrorMessage);
                 break;
             case ConnectionStatusKind.NotConfigured:
-                pill = "Не настроено";
+                pill = Loc.T("S_Status_NotConfigured");
                 dotKey = "Red";
                 descKey = "Red";
-                desc = "Токен доступа не указан.";
+                desc = Loc.T("S_Settings_NotConfiguredDesc");
                 break;
             default:
-                pill = "Подключение…";
+                pill = Loc.T("S_Status_Connecting");
                 dotKey = "TextTertiary";
                 descKey = "TextTertiary";
-                desc = "Проверяем подключение…";
+                desc = Loc.T("S_Settings_CheckingConnection");
                 break;
         }
         StatusPillText.Text = pill;
@@ -376,12 +410,12 @@ public partial class SettingsWindow : Window
         if (!state.IsRefreshing)
         {
             TestButton.IsEnabled = true;
-            TestButton.Content = "Проверить подключение";
+            TestButton.Content = Loc.T("S_Settings_TestConnection");
         }
         else
         {
             TestButton.IsEnabled = false;
-            TestButton.Content = "Проверяем…";
+            TestButton.Content = Loc.T("S_Settings_Testing");
         }
         _routing = state.Routing ?? new RoutingState();
         _canManageRouting = state.CanManageRouting;
@@ -391,8 +425,10 @@ public partial class SettingsWindow : Window
         }
         else
         {
-            string scope = string.IsNullOrWhiteSpace(state.TokenScope) ? "" : $" (сейчас {state.TokenScope})";
-            RoutingWarningText.Text = $"Текущий токен OmniRoute не позволяет менять приоритеты и стратегии{scope}. Создайте токен с областью admin в OmniRoute → Settings → Access Tokens и укажите его в поле «Токен доступа».";
+            string scope = string.IsNullOrWhiteSpace(state.TokenScope)
+                ? ""
+                : Loc.F("S_Settings_RoutingWarningScopeSuffix", state.TokenScope);
+            RoutingWarningText.Text = Loc.F("S_Settings_RoutingWarningScopeFormat", scope);
             RoutingWarning.Visibility = Visibility.Visible;
         }
         RebuildAccountsIfNeeded(state, settings);
@@ -444,7 +480,7 @@ public partial class SettingsWindow : Window
     {
         var accountPart = string.Join("|", accounts.Select(a =>
             $"{a.Id}:{a.Provider}:{a.DisplayName}:{a.IsActive}:{a.Priority}"));
-        var routePart = (canManageRouting ? "1" : "0") + routing.GlobalFallbackStrategy + "#" + string.Join(";", routing.ProviderStrategies
+        var routePart = Loc.Language + "|" + (canManageRouting ? "1" : "0") + routing.GlobalFallbackStrategy + "#" + string.Join(";", routing.ProviderStrategies
             .OrderBy(kv => kv.Key)
             .Select(kv => $"{kv.Key}={kv.Value.FallbackStrategy}:{kv.Value.StickyRoundRobinLimit}"));
         return accountPart + "||" + routePart;
@@ -486,7 +522,7 @@ public partial class SettingsWindow : Window
         var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         right.Children.Add(new TextBlock
         {
-            Text = "Стратегия",
+            Text = Loc.T("S_Provider_StrategyLabel"),
             FontSize = 11.5,
             Foreground = (Brush)FindResource("TextTertiary"),
             VerticalAlignment = VerticalAlignment.Center,
@@ -499,7 +535,7 @@ public partial class SettingsWindow : Window
             IsEnabled = _canManageRouting,
             ToolTip = _canManageRouting
                 ? RoutingCatalog.Tooltip(provider, routing)
-                : "Текущий токен OmniRoute только для чтения. Для смены стратегии нужен токен с областью admin.",
+                : Loc.T("S_Strategy_ReadOnlyTip"),
             MinWidth = 190
         };
         var content = new Grid();
@@ -609,7 +645,7 @@ public partial class SettingsWindow : Window
         string CaptionText()
         {
             var bits = new List<string>();
-            if (!account.IsActive) bits.Add("остановлен");
+            if (!account.IsActive) bits.Add(Loc.T("S_Settings_AccountStoppedCaption"));
             if (hasAlias) bits.Add(account.DisplayName);
             return string.Join(", ", bits);
         }
@@ -630,7 +666,7 @@ public partial class SettingsWindow : Window
             FontSize = 11.5,
             VerticalAlignment = VerticalAlignment.Center,
             Text = hasAlias ? alias!.Trim() : account.DisplayName,
-            ToolTip = "Имя в панели и уведомлениях"
+            ToolTip = Loc.T("S_Settings_AliasTooltip")
         };
         void CommitAlias()
         {
@@ -673,8 +709,8 @@ public partial class SettingsWindow : Window
             Visibility = showPriority ? Visibility.Visible : Visibility.Collapsed
         };
         string priorityTip = _canManageRouting
-            ? "Приоритет аккаунта: меньшее число выбирается раньше"
-            : "Текущий токен OmniRoute только для чтения. Для изменения приоритета нужен токен с областью admin.";
+            ? Loc.T("S_Priority_Tooltip")
+            : Loc.T("S_Priority_ReadOnlyTip");
         priorityPanel.Children.Add(new TextBlock
         {
             Text = account.Priority > 0 ? $"#{account.Priority}" : "—",
@@ -688,7 +724,7 @@ public partial class SettingsWindow : Window
         {
             Style = (Style)FindResource("PriorityButtonStyle"),
             IsEnabled = _canManageRouting && upTargetId != null,
-            ToolTip = _canManageRouting ? "Поднять приоритет" : priorityTip,
+            ToolTip = _canManageRouting ? Loc.T("S_Priority_MoveUp") : priorityTip,
             Focusable = false,
             Content = new TextBlock { Text = "\uE70E", FontFamily = new FontFamily("Segoe Fluent Icons"), FontSize = 8 }
         };
@@ -703,7 +739,7 @@ public partial class SettingsWindow : Window
         {
             Style = (Style)FindResource("PriorityButtonStyle"),
             IsEnabled = _canManageRouting && downTargetId != null,
-            ToolTip = _canManageRouting ? "Опустить приоритет" : priorityTip,
+            ToolTip = _canManageRouting ? Loc.T("S_Priority_MoveDown") : priorityTip,
             Focusable = false,
             Content = new TextBlock { Text = "\uE70D", FontFamily = new FontFamily("Segoe Fluent Icons"), FontSize = 8 }
         };
@@ -719,11 +755,11 @@ public partial class SettingsWindow : Window
 
         bool visible = !settings.HiddenAccounts.Contains(account.Id);
         string activeTip = _canManageRouting
-            ? "Включить или отключить подключение в OmniRoute (disable connection)"
-            : "Текущий токен OmniRoute только для чтения. Для отключения аккаунта нужен токен с областью admin.";
+            ? Loc.T("S_Settings_ActiveTooltip")
+            : Loc.T("S_Settings_ActiveReadOnlyTip");
         var activeStatus = new TextBlock
         {
-            Text = account.IsActive ? "Активен" : "Отключён",
+            Text = account.IsActive ? Loc.T("S_Settings_AccountActive") : Loc.T("S_Settings_AccountOff"),
             FontSize = 11.5,
             Foreground = (Brush)FindResource(account.IsActive ? "TextSecondary" : "TextTertiary"),
             VerticalAlignment = VerticalAlignment.Center,
@@ -764,7 +800,7 @@ public partial class SettingsWindow : Window
 
         var status = new TextBlock
         {
-            Text = visible ? "Показан" : "Скрыт",
+            Text = visible ? Loc.T("S_Settings_AccountShown") : Loc.T("S_Settings_AccountHidden"),
             FontSize = 11.5,
             Foreground = (Brush)FindResource(visible ? "TextSecondary" : "TextTertiary"),
             VerticalAlignment = VerticalAlignment.Center,
@@ -777,7 +813,7 @@ public partial class SettingsWindow : Window
             Style = (Style)FindResource("ToggleSwitchStyle"),
             IsChecked = visible,
             VerticalAlignment = VerticalAlignment.Center,
-            ToolTip = "Показывать в блоке квот, панели и уведомлениях"
+            ToolTip = Loc.T("S_Settings_VisibilityTooltip")
         };
         toggle.Click += (_, _) =>
         {
@@ -785,7 +821,7 @@ public partial class SettingsWindow : Window
             bool vis = toggle.IsChecked == true;
             if (vis) settings.HiddenAccounts.Remove(account.Id);
             else if (!settings.HiddenAccounts.Contains(account.Id)) settings.HiddenAccounts.Add(account.Id);
-            status.Text = vis ? "Показан" : "Скрыт";
+            status.Text = vis ? Loc.T("S_Settings_AccountShown") : Loc.T("S_Settings_AccountHidden");
             status.Foreground = (Brush)FindResource(vis ? "TextSecondary" : "TextTertiary");
             Changed?.Invoke(SettingsChange.Accounts);
         };

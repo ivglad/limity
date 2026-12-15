@@ -74,18 +74,20 @@ public sealed class TrayIconService : IDisposable
         var appName = string.IsNullOrWhiteSpace(settings.AppName) ? "Limity" : settings.AppName.Trim();
         if (state.Status is ConnectionStatusKind.Offline or ConnectionStatusKind.AuthError or ConnectionStatusKind.NotConfigured)
         {
-            var time = state.LastSuccessAt.HasValue ? $", последнее обновление {state.LastSuccessAt.Value:HH:mm}" : "";
+            var time = state.LastSuccessAt.HasValue
+                ? Loc.F("S_Tray_LastUpdateSuffix", state.LastSuccessAt.Value)
+                : "";
             var prefix = state.Status switch
             {
-                ConnectionStatusKind.Offline => "нет связи",
-                ConnectionStatusKind.AuthError => "доступ запрещён",
-                _ => "нет подключения"
+                ConnectionStatusKind.Offline => Loc.T("S_Tray_Offline"),
+                ConnectionStatusKind.AuthError => Loc.T("S_Tray_AccessDenied"),
+                _ => Loc.T("S_Tray_NotConnected")
             };
             return Truncate($"{appName}: {prefix}{time}");
         }
 
         var groups = ProviderCatalog.Groups(state, settings, onlyWithQuotaAccounts: true);
-        if (groups.Count == 0) return Truncate($"{appName}: нет видимых аккаунтов");
+        if (groups.Count == 0) return Truncate(Loc.F("S_Tray_NoVisibleAccounts", appName));
 
         var now = DateTimeOffset.UtcNow;
         var parts = new List<string>();
@@ -100,9 +102,9 @@ public sealed class TrayIconService : IDisposable
             if (pcts.Count > 0)
                 parts.Add($"{group.ShortTitle} {Math.Round(pcts.Min()):0}%");
             else if (group.Accounts.Any(a => !a.IsActive))
-                parts.Add($"{group.ShortTitle} остановлен");
+                parts.Add(Loc.F("S_Tray_ProviderStopped", group.ShortTitle));
         }
-        if (parts.Count == 0) return Truncate($"{appName}: нет видимых аккаунтов");
+        if (parts.Count == 0) return Truncate(Loc.F("S_Tray_NoVisibleAccounts", appName));
 
         // Keep the native tray tooltip within its 63-character limit and show
         // how many providers did not fit instead of cutting a provider name.

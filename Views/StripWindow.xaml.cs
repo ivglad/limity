@@ -134,8 +134,9 @@ public partial class StripWindow : UserControl
         int hidden1 = cells1.Count - show1.Count;
         int hidden2 = cells2.Count - show2.Count;
         string providerHint = providerOverflow
-            ? $"Ещё {QuotaFormat.ProvidersCount(hiddenProviders)}: " +
-              string.Join(", ", groups.Skip(2).Select(g => g.ShortTitle))
+            ? Loc.F("S_Strip_MoreProvidersFormat",
+                QuotaFormat.ProvidersCount(hiddenProviders),
+                string.Join(", ", groups.Skip(2).Select(g => g.ShortTitle)))
             : "";
 
         Row1Grid.Visibility = stripGroups[0] != null ? Visibility.Visible : Visibility.Collapsed;
@@ -334,7 +335,9 @@ public partial class StripWindow : UserControl
         header.Children.Add(titleText);
         var updated = new TextBlock
         {
-            Text = state.LastSuccessAt.HasValue ? $"обновлено {state.LastSuccessAt.Value:HH:mm}" : "нет данных",
+            Text = state.LastSuccessAt.HasValue
+                ? Loc.F("S_Strip_UpdatedFormat", state.LastSuccessAt.Value)
+                : Loc.T("S_Flyout_NoData"),
             FontSize = 11, Foreground = BrushOf(updatedColor), VerticalAlignment = VerticalAlignment.Center
         };
         Grid.SetColumn(updated, 2);
@@ -436,7 +439,7 @@ public partial class StripWindow : UserControl
             nameGrid.Children.Add(nameText);
             if (stopTag && !indented)
             {
-                var tag = Tag("остановлен");
+                var tag = Tag(Loc.T("S_Tag_Stopped"));
                 Grid.SetColumn(tag, 1);
                 nameGrid.Children.Add(tag);
             }
@@ -517,7 +520,7 @@ public partial class StripWindow : UserControl
                     nameRow.Children.Add(accountName);
                     if (stopped)
                     {
-                        var tag = Tag("остановлен");
+                        var tag = Tag(Loc.T("S_Tag_Stopped"));
                         Grid.SetColumn(tag, 2);
                         nameRow.Children.Add(tag);
                     }
@@ -546,7 +549,7 @@ public partial class StripWindow : UserControl
         }
 
         if (renderedAccounts == 0 && !failed && !loading)
-            root.Children.Add(new TextBlock { Text = "Нет видимых аккаунтов", FontSize = 12, Foreground = BrushOf(updatedColor), Margin = new Thickness(2, 2, 2, 4) });
+            root.Children.Add(new TextBlock { Text = Loc.T("S_Tooltip_NoVisibleAccounts"), FontSize = 12, Foreground = BrushOf(updatedColor), Margin = new Thickness(2, 2, 2, 4) });
         if (truncated && (totalAccounts > renderedAccounts || hiddenProviders > 0))
         {
             var parts = new List<string>();
@@ -554,7 +557,7 @@ public partial class StripWindow : UserControl
             if (hiddenProviders > 0) parts.Add(QuotaFormat.ProvidersCount(hiddenProviders));
             root.Children.Add(new TextBlock
             {
-                Text = "Ещё " + string.Join(" и ", parts),
+                Text = Loc.F("S_Tooltip_MoreFormat", string.Join(Loc.T("S_Tooltip_ListAnd"), parts)),
                 FontSize = 11, Foreground = BrushOf(updatedColor), Margin = new Thickness(2, 4, 2, 2)
             });
         }
@@ -563,7 +566,7 @@ public partial class StripWindow : UserControl
         {
             BorderBrush = BrushOf(divider), BorderThickness = new Thickness(0, 1, 0, 0),
             Margin = new Thickness(0, 7, 0, 0), Padding = new Thickness(0, 7, 0, 0),
-            Child = new TextBlock { Text = "Нажмите, чтобы открыть панель", FontSize = 11, Foreground = BrushOf(footerColor) }
+            Child = new TextBlock { Text = Loc.T("S_Tooltip_ClickToOpen"), FontSize = 11, Foreground = BrushOf(footerColor) }
         });
 
         var card = new Border
@@ -633,7 +636,7 @@ public partial class StripWindow : UserControl
         if (_taskbar != taskbar || Handle == IntPtr.Zero)
         {
             Hide();
-            var parameters = new HwndSourceParameters("Блок квот OmniRoute", width, height)
+            var parameters = new HwndSourceParameters(Loc.T("S_Strip_AutomationName"), width, height)
             {
                 ParentWindow = taskbar,
                 WindowStyle = Native.WS_CHILD,
