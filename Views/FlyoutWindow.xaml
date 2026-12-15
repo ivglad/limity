@@ -1,0 +1,496 @@
+<Window x:Class="Limity.Views.FlyoutWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Limity"
+        Title="Квоты OmniRoute"
+        Width="392" SizeToContent="Height"
+        WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
+        Background="Transparent" FontFamily="Segoe UI Variable, Segoe UI"
+        TextOptions.TextFormattingMode="Ideal" UseLayoutRounding="True"
+        SnapsToDevicePixels="True" PreviewKeyDown="Window_PreviewKeyDown">
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="0" ResizeBorderThickness="0" GlassFrameThickness="-1" CornerRadius="0" UseAeroCaptionButtons="False"/>
+  </WindowChrome.WindowChrome>
+
+  <Window.Resources>
+    <!-- status dot -->
+    <Style x:Key="StatusDotStyle" TargetType="Ellipse">
+      <Setter Property="Fill" Value="{DynamicResource Green}"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding StatusKind}" Value="warn">
+          <Setter Property="Fill" Value="{DynamicResource Amber}"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding StatusKind}" Value="error">
+          <Setter Property="Fill" Value="{DynamicResource Red}"/>
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+
+    <!-- percent text -->
+    <Style x:Key="PercentTextStyle" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource SeverityFullBrush}"/>
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Severity}" Value="medium">
+          <Setter Property="Foreground" Value="{DynamicResource SeverityMediumBrush}"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Severity}" Value="low">
+          <Setter Property="Foreground" Value="{DynamicResource SeverityLowBrush}"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Severity}" Value="stopped">
+          <Setter Property="Foreground" Value="{DynamicResource SeverityStoppedBrush}"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Severity}" Value="muted">
+          <Setter Property="Foreground" Value="{DynamicResource SeverityMutedBrush}"/>
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+
+    <!-- quota bar colored by severity -->
+    <Style x:Key="SeverityBarStyle" TargetType="{x:Type local:QuotaBar}">
+      <Setter Property="Height" Value="4"/>
+      <Setter Property="Track" Value="{DynamicResource Track}"/>
+      <Setter Property="Fill" Value="{DynamicResource SeverityFullBrush}"/>
+      <Setter Property="IsHitTestVisible" Value="False"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Severity}" Value="medium">
+          <Setter Property="Fill" Value="{DynamicResource SeverityMediumBrush}"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Severity}" Value="low">
+          <Setter Property="Fill" Value="{DynamicResource SeverityLowBrush}"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Severity}" Value="stopped">
+          <Setter Property="Fill" Value="{DynamicResource SeverityStoppedBrush}"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Severity}" Value="muted">
+          <Setter Property="Fill" Value="{DynamicResource SeverityMutedBrush}"/>
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+
+    <!-- avatar -->
+    <Style x:Key="AvatarBorderStyle" TargetType="Border">
+      <Setter Property="Width" Value="26"/>
+      <Setter Property="Height" Value="26"/>
+      <Setter Property="CornerRadius" Value="13"/>
+      <Setter Property="Background" Value="{DynamicResource AvatarBlueBg}"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Tone}" Value="teal">
+          <Setter Property="Background" Value="{DynamicResource AvatarTealBg}"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Tone}" Value="violet">
+          <Setter Property="Background" Value="{DynamicResource AvatarVioletBg}"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Tone}" Value="green">
+          <Setter Property="Background" Value="{DynamicResource AvatarGreenBg}"/>
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="AvatarTextStyle" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="11.5"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="{DynamicResource AvatarBlueFg}"/>
+      <Setter Property="HorizontalAlignment" Value="Center"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Tone}" Value="teal">
+          <Setter Property="Foreground" Value="{DynamicResource AvatarTealFg}"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Tone}" Value="violet">
+          <Setter Property="Foreground" Value="{DynamicResource AvatarVioletFg}"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Tone}" Value="green">
+          <Setter Property="Foreground" Value="{DynamicResource AvatarGreenFg}"/>
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+
+    <!-- InfoBar appearance -->
+    <Style x:Key="InfoBarStyle" TargetType="Border">
+      <Setter Property="CornerRadius" Value="4"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="10,8"/>
+      <Setter Property="Background" Value="{DynamicResource InfoWarnBg}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource InfoWarnBorder}"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding InfoKind}" Value="error">
+          <Setter Property="Background" Value="{DynamicResource InfoErrorBg}"/>
+          <Setter Property="BorderBrush" Value="{DynamicResource InfoErrorBorder}"/>
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="InfoTextStyle" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource InfoWarnFg}"/>
+      <Setter Property="FontSize" Value="11.5"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding InfoKind}" Value="error">
+          <Setter Property="Foreground" Value="{DynamicResource InfoErrorFg}"/>
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="InfoIconStyle" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="Segoe Fluent Icons"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Foreground" Value="{DynamicResource InfoWarnFg}"/>
+      <Setter Property="VerticalAlignment" Value="Top"/>
+      <Setter Property="Margin" Value="0,1,0,0"/>
+      <Setter Property="Text" Value="&#xE7BA;"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding InfoKind}" Value="error">
+          <Setter Property="Foreground" Value="{DynamicResource InfoErrorFg}"/>
+          <Setter Property="Text" Value="&#xE783;"/>
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+
+    <!-- Compact single-window account row -->
+    <Style x:Key="CompactPercentTextStyle" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource SeverityFullBrush}"/>
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Windows[0].Severity}" Value="medium">
+          <Setter Property="Foreground" Value="{DynamicResource SeverityMediumBrush}"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Windows[0].Severity}" Value="low">
+          <Setter Property="Foreground" Value="{DynamicResource SeverityLowBrush}"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Windows[0].Severity}" Value="stopped">
+          <Setter Property="Foreground" Value="{DynamicResource SeverityStoppedBrush}"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Windows[0].Severity}" Value="muted">
+          <Setter Property="Foreground" Value="{DynamicResource SeverityMutedBrush}"/>
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="CompactBarStyle" TargetType="{x:Type local:QuotaBar}">
+      <Setter Property="Height" Value="4"/>
+      <Setter Property="Track" Value="{DynamicResource Track}"/>
+      <Setter Property="Fill" Value="{DynamicResource SeverityFullBrush}"/>
+      <Setter Property="IsHitTestVisible" Value="False"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding Windows[0].Severity}" Value="medium">
+          <Setter Property="Fill" Value="{DynamicResource SeverityMediumBrush}"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Windows[0].Severity}" Value="low">
+          <Setter Property="Fill" Value="{DynamicResource SeverityLowBrush}"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Windows[0].Severity}" Value="stopped">
+          <Setter Property="Fill" Value="{DynamicResource SeverityStoppedBrush}"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Windows[0].Severity}" Value="muted">
+          <Setter Property="Fill" Value="{DynamicResource SeverityMutedBrush}"/>
+        </DataTrigger>
+      </Style.Triggers>
+    </Style>
+
+    <DataTemplate x:Key="CompactAccountTemplate">
+      <StackPanel>
+        <Border Height="1" Background="{DynamicResource Divider}" Visibility="{Binding DividerVisibility}"/>
+        <Border Padding="12,10,12,11" Background="Transparent" Cursor="Hand"
+                MouseLeftButtonUp="Account_Click">
+          <StackPanel>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <Grid Width="26" Height="26" VerticalAlignment="Center">
+                <Border Width="26" Height="26" CornerRadius="13" Background="White"
+                        Visibility="{Binding IconVisibility}" Opacity="{Binding AvatarOpacity}">
+                  <Image Source="{Binding IconSource}" Stretch="Uniform" Margin="4"/>
+                </Border>
+                <Border Style="{StaticResource AvatarBorderStyle}" Visibility="{Binding InitialVisibility}">
+                  <TextBlock Text="{Binding Initial}" Style="{StaticResource AvatarTextStyle}"/>
+                </Border>
+              </Grid>
+              <TextBlock Grid.Column="1" Text="{Binding Title}" Margin="9,0,8,0"
+                         FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"
+                         VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+              <Border Grid.Column="2" CornerRadius="9" Background="{DynamicResource PillBg}"
+                      BorderBrush="{DynamicResource PillBorder}" BorderThickness="1" Padding="7,1" VerticalAlignment="Center">
+                <TextBlock Text="{Binding PlanLabel}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource PillText}"/>
+              </Border>
+              <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0"
+                          Visibility="{Binding PriorityVisibility}">
+                <TextBlock Text="{Binding PriorityText}" FontSize="10" Foreground="{DynamicResource TextTertiary}"
+                           VerticalAlignment="Center" Margin="0,0,1,0"
+                           ToolTip="{Binding PriorityTooltip}"/>
+                <Button Style="{StaticResource PriorityButtonStyle}" Click="PriorityUp_Click"
+                        IsEnabled="{Binding CanMoveUp}" ToolTip="{Binding MoveUpTooltip}">
+                  <TextBlock Text="&#xE70E;" FontFamily="Segoe Fluent Icons" FontSize="8"/>
+                </Button>
+                <Button Style="{StaticResource PriorityButtonStyle}" Click="PriorityDown_Click"
+                        IsEnabled="{Binding CanMoveDown}" ToolTip="{Binding MoveDownTooltip}">
+                  <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons" FontSize="8"/>
+                </Button>
+              </StackPanel>
+            </Grid>
+            <Grid Margin="0,8,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <local:QuotaBar Value="{Binding Windows[0].BarPercent, Mode=OneWay}" Style="{StaticResource CompactBarStyle}" VerticalAlignment="Center"/>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="10,0,0,0" VerticalAlignment="Center">
+                <TextBlock Text="{Binding Windows[0].PercentValueText}" Style="{StaticResource CompactPercentTextStyle}"/>
+                <TextBlock Text="осталось" FontSize="11" Foreground="{DynamicResource TextTertiary}" Margin="3,0,0,0"
+                           VerticalAlignment="Center" Visibility="{Binding Windows[0].LeftVisibility}"/>
+              </StackPanel>
+            </Grid>
+            <Grid Margin="0,5,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="&#xE823;" FontFamily="Segoe Fluent Icons" FontSize="11" Foreground="{DynamicResource TextTertiary}"
+                           Margin="0,0,4,0" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding Windows[0].ResetText}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"/>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding CreditsVisibility}">
+                <TextBlock Text="&#xE7A7;" FontFamily="Segoe Fluent Icons" FontSize="11" Foreground="{DynamicResource TextSecondary}"
+                           Margin="0,0,4,0" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding CreditsText}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Grid>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate x:Key="QuotaWindowTemplate">
+      <StackPanel>
+        <Border Height="1" Background="{DynamicResource Divider}" Visibility="{Binding DividerVisibility}"/>
+        <StackPanel Margin="12,8,12,9">
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{Binding Label}" Visibility="{Binding LabelVisibility}" FontSize="12.5" FontWeight="SemiBold"
+                       Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+              <TextBlock Text="{Binding PercentValueText}" Style="{StaticResource PercentTextStyle}"/>
+              <TextBlock Text="осталось" FontSize="11" Foreground="{DynamicResource TextTertiary}" Margin="3,0,0,0"
+                         VerticalAlignment="Center" Visibility="{Binding LeftVisibility}"/>
+            </StackPanel>
+          </Grid>
+          <local:QuotaBar Margin="0,6,0,0" Value="{Binding BarPercent, Mode=OneWay}" Style="{StaticResource SeverityBarStyle}"/>
+          <Grid Margin="0,5,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{Binding UsedText}" Visibility="{Binding UsedVisibility}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+              <TextBlock Text="&#xE823;" FontFamily="Segoe Fluent Icons" FontSize="11" Foreground="{DynamicResource TextTertiary}"
+                         Margin="0,0,4,0" VerticalAlignment="Center"/>
+              <TextBlock Text="{Binding ResetText}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Grid>
+        </StackPanel>
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate x:Key="DetailedAccountTemplate">
+      <StackPanel>
+        <Border Height="1" Background="{DynamicResource Divider}" Visibility="{Binding DividerVisibility}"/>
+        <Border Padding="12,10,12,9" Background="Transparent" Cursor="Hand"
+                MouseLeftButtonUp="Account_Click">
+          <StackPanel>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <Grid Width="26" Height="26" VerticalAlignment="Center">
+                <Border Width="26" Height="26" CornerRadius="13" Background="White"
+                        Visibility="{Binding IconVisibility}" Opacity="{Binding AvatarOpacity}">
+                  <Image Source="{Binding IconSource}" Stretch="Uniform" Margin="4"/>
+                </Border>
+                <Border Style="{StaticResource AvatarBorderStyle}" Visibility="{Binding InitialVisibility}">
+                  <TextBlock Text="{Binding Initial}" Style="{StaticResource AvatarTextStyle}"/>
+                </Border>
+              </Grid>
+              <TextBlock Grid.Column="1" Text="{Binding Title}" Margin="9,0,8,0"
+                         FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"
+                         VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+              <Border Grid.Column="2" CornerRadius="9" Background="{DynamicResource PillBg}"
+                      BorderBrush="{DynamicResource PillBorder}" BorderThickness="1" Padding="7,1" VerticalAlignment="Center">
+                <TextBlock Text="{Binding PlanLabel}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource PillText}"/>
+              </Border>
+              <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0"
+                          Visibility="{Binding PriorityVisibility}">
+                <TextBlock Text="{Binding PriorityText}" FontSize="10" Foreground="{DynamicResource TextTertiary}"
+                           VerticalAlignment="Center" Margin="0,0,1,0"
+                           ToolTip="{Binding PriorityTooltip}"/>
+                <Button Style="{StaticResource PriorityButtonStyle}" Click="PriorityUp_Click"
+                        IsEnabled="{Binding CanMoveUp}" ToolTip="{Binding MoveUpTooltip}">
+                  <TextBlock Text="&#xE70E;" FontFamily="Segoe Fluent Icons" FontSize="8"/>
+                </Button>
+                <Button Style="{StaticResource PriorityButtonStyle}" Click="PriorityDown_Click"
+                        IsEnabled="{Binding CanMoveDown}" ToolTip="{Binding MoveDownTooltip}">
+                  <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons" FontSize="8"/>
+                </Button>
+              </StackPanel>
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Windows}" ItemTemplate="{StaticResource QuotaWindowTemplate}" Focusable="False"/>
+            <Border Padding="0,6,0,0" Visibility="{Binding CreditsVisibility}">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="&#xE7A7;" FontFamily="Segoe Fluent Icons" FontSize="11" Foreground="{DynamicResource TextSecondary}"
+                           Margin="0,0,4,0" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding CreditsText}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate x:Key="ProviderGroupTemplate">
+      <StackPanel Margin="0,7,0,13">
+        <Grid Margin="2,0,2,6">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}"
+                     VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Grid.Column="1" Text="{Binding CountText}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}"
+                     VerticalAlignment="Center" Margin="6,1,0,0"/>
+          <Button Grid.Column="2" Style="{StaticResource StrategyChipStyle}" Click="Strategy_Click"
+                  ToolTip="{Binding StrategyTooltip}" Margin="8,0,0,0" Focusable="False"
+                  IsEnabled="{Binding CanManageRouting}">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="{Binding StrategyLabel}" FontSize="10.5" VerticalAlignment="Center"/>
+              <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons" FontSize="8" Margin="4,1,0,0"
+                         Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+        </Grid>
+        <Border CornerRadius="4" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1">
+          <ItemsControl ItemsSource="{Binding Accounts}" Focusable="False">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <ContentControl Content="{Binding}">
+                  <ContentControl.Style>
+                    <Style TargetType="ContentControl">
+                      <Setter Property="ContentTemplate" Value="{StaticResource DetailedAccountTemplate}"/>
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsCompact}" Value="True">
+                          <Setter Property="ContentTemplate" Value="{StaticResource CompactAccountTemplate}"/>
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </ContentControl.Style>
+                </ContentControl>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
+      </StackPanel>
+    </DataTemplate>
+
+  </Window.Resources>
+
+  <Border CornerRadius="8" Background="{DynamicResource FlyoutTint}"
+          BorderBrush="{DynamicResource WindowBorder}" BorderThickness="1" ClipToBounds="True">
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+        <RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
+
+      <!-- Header -->
+      <Grid Grid.Row="0" Margin="16,14,10,10">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <ContentControl Style="{StaticResource AppMarkStyle}" Width="30" Height="30" VerticalAlignment="Center"/>
+        <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
+          <TextBlock Text="{Binding AppTitle}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+          <StackPanel Orientation="Horizontal" Margin="0,1,0,0">
+            <Ellipse Width="6" Height="6" Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource StatusDotStyle}"/>
+            <TextBlock Text="{Binding StatusText}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis"/>
+          </StackPanel>
+        </StackPanel>
+        <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" Click="Refresh_Click" ToolTip="Обновить (F5)">
+          <TextBlock x:Name="RefreshGlyph" Text="&#xE72C;" FontFamily="Segoe Fluent Icons" FontSize="15"
+                     RenderTransformOrigin="0.5,0.5">
+            <TextBlock.RenderTransform>
+              <RotateTransform x:Name="RefreshRotate" Angle="0"/>
+            </TextBlock.RenderTransform>
+          </TextBlock>
+        </Button>
+        <Button Grid.Column="3" Style="{StaticResource IconButtonStyle}" Click="Settings_Click" ToolTip="Настройки (Ctrl+,)">
+          <TextBlock Text="&#xE713;" FontFamily="Segoe Fluent Icons" FontSize="15"/>
+        </Button>
+      </Grid>
+
+      <!-- Info bar -->
+      <Border Grid.Row="1" Margin="14,0,14,10" Visibility="{Binding InfoVisibility}" Style="{StaticResource InfoBarStyle}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <TextBlock Style="{StaticResource InfoIconStyle}"/>
+          <StackPanel Grid.Column="1" Margin="9,0,8,0">
+            <TextBlock Text="{Binding InfoTitle}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+            <TextBlock Text="{Binding InfoText}" Style="{StaticResource InfoTextStyle}"/>
+          </StackPanel>
+          <Button Grid.Column="2" Content="{Binding InfoAction}" Style="{StaticResource InfoActionButtonStyle}"
+                  Click="InfoAction_Click" VerticalAlignment="Center"/>
+        </Grid>
+      </Border>
+
+      <!-- Body -->
+      <ScrollViewer x:Name="BodyScroll" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="440">
+        <StackPanel Margin="14,2,14,12">
+          <ItemsControl ItemsSource="{Binding ProviderGroups}" ItemTemplate="{StaticResource ProviderGroupTemplate}" Focusable="False"/>
+
+          <!-- Empty state -->
+          <StackPanel Visibility="{Binding EmptyVisibility}" Margin="0,22,0,24" HorizontalAlignment="Center">
+            <TextBlock Text="{Binding EmptyTitle}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center"/>
+            <TextBlock Text="{Binding EmptyText}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}" Margin="0,4,0,0" HorizontalAlignment="Center"/>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+
+      <!-- Footer -->
+      <Border Grid.Row="3" BorderBrush="{DynamicResource Divider}" BorderThickness="0,1,0,0" Padding="16,10,16,11">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <TextBlock Text="{Binding UpdatedText}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"/>
+          <Button Grid.Column="1" Style="{StaticResource LinkButtonStyle}" Click="OpenDashboard_Click">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="Открыть дашборд" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource Accent}"/>
+              <TextBlock Text="&#xE8A7;" FontFamily="Segoe Fluent Icons" FontSize="11" Margin="5,0,0,0"
+                         Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+        </Grid>
+      </Border>
+    </Grid>
+  </Border>
+</Window>
