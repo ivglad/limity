@@ -1,59 +1,50 @@
 # Limity
 
-[English version](README.en.md)
+[Русская версия](README.ru.md)
 
-Limity показывает квоты аккаунтов из OmniRoute в панели задач Windows. Блок в панели задач показывает проценты остатка. По клику открывается панель с остатком, временем до сброса, кредитами и статусом каждого аккаунта. Приложение работает с любыми провайдерами и аккаунтами, которые OmniRoute отдаёт с квотами.
+Limity shows OmniRoute account quotas in the Windows taskbar. The taskbar strip shows remaining percentages. Click it to open a panel with each account's balance, reset time, reset credits and status. The app works with any providers and accounts that OmniRoute returns with quotas.
 
-На скриншотах демонстрационные данные.
+Screenshots use demo data.
 
-<p>
-  <img src="docs/screenshots/flyout.png" width="360" alt="Главная панель Limity">
-  <img src="docs/screenshots/routing.png" width="520" alt="Выбор стратегии выбора аккаунтов">
-</p>
-<p>
-  <img src="docs/screenshots/strip.png" width="360" alt="Блок квот в панели задач">
-  <img src="docs/screenshots/menu.png" width="230" alt="Меню в трее">
-</p>
-<p>
-  <img src="docs/screenshots/settings.png" width="460" alt="Настройки подключения и аккаунтов">
-  <img src="docs/screenshots/settings-options.png" width="460" alt="Цвета, обновление, уведомления и запуск">
-</p>
+[![Limity overview](docs/screenshots/overview.png)](docs/screenshots/overview.png)
 
-## Требования
+Individual screenshots are in `docs/screenshots`.
 
-- Windows 10 или 11, 64-разрядная версия.
-- Сервер OmniRoute, доступный с компьютера, и токен доступа к нему.
-- .NET 9 Desktop Runtime на компьютере, где запускается приложение.
+## Requirements
 
-## Настройка
+- Windows 10 or 11, 64-bit.
+- An OmniRoute server reachable from the PC and an access token.
+- .NET 9 Desktop Runtime on the target machine.
 
-1. Запустите `Limity.exe`.
-2. Откройте настройки: правый клик по блоку в панели задач или по иконке в трее.
-3. Укажите адрес сервера OmniRoute и токен доступа. По умолчанию стоит адрес `http://localhost:20128`. Замените его, если OmniRoute работает на другой машине.
-4. Нажмите «Проверить подключение». Язык интерфейса переключается кнопками RU и EN вверху настроек.
+## Setup
 
-Токен хранится в диспетчере учётных данных Windows. Настройки, кэш квот и журнал лежат в `%LOCALAPPDATA%\Limity`.
+1. Run `Limity.exe`.
+2. Open settings from the taskbar strip context menu or the tray icon.
+3. Enter the OmniRoute server URL and access token. The default URL is `http://localhost:20128`. Change it if OmniRoute runs on another machine.
+4. Click Test connection. Use the RU and EN buttons at the top of settings to switch the interface language.
 
-## Использование
+The token is stored in Windows Credential Manager. Settings, cached quotas and logs live in `%LOCALAPPDATA%\Limity`.
 
-Блок в панели задач показывает остаток по каждому видимому аккаунту. Левый клик открывает панель, правый клик и иконка в трее открывают меню. В настройках можно скрыть аккаунты, изменить интервал обновления, цвета уровней и уведомления, а также управлять маршрутизацией OmniRoute: стратегией выбора аккаунтов, приоритетом и состоянием подключения. Для изменения маршрутизации нужен токен с областью `admin`, токен с областью `read` позволяет только смотреть квоты.
+## Usage
 
-Если сервер временно недоступен, приложение показывает последние сохранённые значения из кэша.
+The taskbar strip shows remaining quota for every visible account. Click it to open the panel, right-click it or use the tray icon for the menu. Settings let you hide accounts, change the refresh interval, quota colors and notifications, and manage OmniRoute routing: account selection strategy, priority and connection state. Changing routing requires an admin-scoped token; a read token allows viewing quotas only.
 
-## Сборка из исходников
+If the server is temporarily unavailable, the app shows the last cached values.
 
-Нужен .NET SDK 9. Сборка под Windows x64:
+## Build from source
+
+Requires .NET SDK 9. Build for Windows x64:
 
 ```bash
 dotnet publish -c Release -r win-x64 -o publish
 ```
 
-Готовый `Limity.exe` появится в папке `publish`. Благодаря `EnableWindowsTargeting` проект собирается и не из Windows.
+The ready `Limity.exe` appears in the `publish` folder. `EnableWindowsTargeting` allows building from non-Windows systems.
 
-## Удаление
+## Removal
 
-Выйдите через меню в трее, удалите папку с приложением и папку `%LOCALAPPDATA%\Limity`. Запись `Limity.Token` в диспетчере учётных данных Windows и автозапуск удалите вручную, если они есть.
+Exit from the tray menu, remove the app folder and the `%LOCALAPPDATA%\Limity` folder. Delete the `Limity.Token` Credential Manager entry and the autostart entry manually if present.
 
-## Лицензия
+## License
 
-Apache License 2.0. Текст в файле `LICENSE`.
+Apache License 2.0. See `LICENSE`.
