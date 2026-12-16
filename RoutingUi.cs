@@ -10,6 +10,7 @@ public static class RoutingUi
     public static ContextMenu BuildMenu(string provider, RoutingState? routing, Action<string> onSelect)
     {
         var menu = new ContextMenu();
+        menu.SetResourceReference(Control.FontFamilyProperty, UiFont.FamilyResourceKey);
         if (Application.Current?.TryFindResource("AppContextMenuStyle") is Style menuStyle)
             menu.Style = menuStyle;
 
@@ -29,7 +30,7 @@ public static class RoutingUi
             {
                 Text = selected ? "\uE73E" : "",
                 FontFamily = new FontFamily("Segoe Fluent Icons"),
-                FontSize = 11,
+                FontSize = UiFont.Size(11),
                 VerticalAlignment = VerticalAlignment.Center
             };
             check.SetResourceReference(TextBlock.ForegroundProperty, "Accent");
@@ -39,7 +40,7 @@ public static class RoutingUi
             var title = new TextBlock
             {
                 Text = option.Title,
-                FontSize = 12,
+                FontSize = UiFont.Size(12),
                 FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal,
                 TextTrimming = TextTrimming.CharacterEllipsis
             };
@@ -51,9 +52,9 @@ public static class RoutingUi
                 var desc = new TextBlock
                 {
                     Text = option.Description,
-                    FontSize = 10.5,
+                    FontSize = UiFont.Size(10.5),
                     TextWrapping = TextWrapping.Wrap,
-                    MaxWidth = 280,
+                    MaxWidth = UiFont.Size(280),
                     Margin = new Thickness(0, 1, 0, 0)
                 };
                 desc.SetResourceReference(TextBlock.ForegroundProperty, "TextTertiary");

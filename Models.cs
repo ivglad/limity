@@ -16,6 +16,8 @@ public sealed class AppSettings
     public bool ResetNotifications { get; set; } = true;
     public bool StartWithWindows { get; set; } = false;
     public string Language { get; set; } = "ru"; // ru | en
+    public string FontFamily { get; set; } = ""; // empty = default UI font
+    public int FontSizePercent { get; set; } = 100;
     public string Theme { get; set; } = "system"; // system | dark | light
     public bool ShowTaskbarStrip { get; set; } = true;
     public string StripPosition { get; set; } = "auto"; // auto | left | right

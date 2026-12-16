@@ -12,6 +12,7 @@ namespace Limity;
 /// </summary>
 public static class ProviderIcons
 {
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(12) };
     private static ImageSource? _codex = LoadBundled();
 
     public static event Action? Changed;
@@ -46,8 +47,7 @@ public static class ProviderIcons
         {
             var baseUrl = (serverUrl ?? "").Trim().TrimEnd('/');
             if (string.IsNullOrWhiteSpace(baseUrl)) return;
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(12) };
-            var svg = await http.GetStringAsync(baseUrl + "/providers/chatgpt-logo-black.svg", ct);
+            var svg = await Http.GetStringAsync(baseUrl + "/providers/chatgpt-logo-black.svg", ct);
             var doc = XDocument.Parse(svg);
             XNamespace ns = doc.Root?.Name.Namespace ?? XNamespace.None;
             var data = doc.Descendants(ns + "path")

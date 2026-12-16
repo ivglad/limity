@@ -5,14 +5,14 @@
         Width="880" Height="980" MinWidth="820" MinHeight="600"
         WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="True"
         WindowStartupLocation="CenterScreen" Background="Transparent"
-        FontFamily="Segoe UI Variable, Segoe UI" UseLayoutRounding="True" SnapsToDevicePixels="True">
+        FontFamily="{DynamicResource AppFontFamily}" UseLayoutRounding="True" SnapsToDevicePixels="True">
   <WindowChrome.WindowChrome>
     <WindowChrome CaptionHeight="0" ResizeBorderThickness="0" GlassFrameThickness="-1" CornerRadius="0" UseAeroCaptionButtons="False"/>
   </WindowChrome.WindowChrome>
 
   <Window.Resources>
     <Style x:Key="SecTitleStyle" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="13.5"/>
+      <Setter Property="FontSize" Value="{DynamicResource AppFontSize13_5}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
       <Setter Property="Margin" Value="2,0,2,7"/>
@@ -31,7 +31,7 @@
     </Style>
     <Style x:Key="RowIconStyle" TargetType="TextBlock">
       <Setter Property="FontFamily" Value="Segoe Fluent Icons"/>
-      <Setter Property="FontSize" Value="16"/>
+      <Setter Property="FontSize" Value="{DynamicResource AppFontSize16}"/>
       <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
       <Setter Property="Width" Value="20"/>
       <Setter Property="TextAlignment" Value="Center"/>
@@ -39,16 +39,17 @@
       <Setter Property="Margin" Value="0,0,14,0"/>
     </Style>
     <Style x:Key="RowTitleStyle" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontSize" Value="{DynamicResource AppFontSize13}"/>
       <Setter Property="FontWeight" Value="Medium"/>
       <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
-      <Setter Property="LineHeight" Value="18"/>
+      <Setter Property="LineHeight" Value="{DynamicResource AppLineHeight18}"/>
     </Style>
     <Style x:Key="RowDescStyle" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="11.5"/>
+      <Setter Property="FontSize" Value="{DynamicResource AppFontSize11_5}"/>
       <Setter Property="Foreground" Value="{DynamicResource TextTertiary}"/>
       <Setter Property="Margin" Value="0,1,0,0"/>
-      <Setter Property="LineHeight" Value="15"/>
+      <Setter Property="LineHeight" Value="{DynamicResource AppLineHeight15}"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
     <Style x:Key="SegWrapStyle" TargetType="Border">
       <Setter Property="CornerRadius" Value="5"/>
@@ -139,7 +140,7 @@
         </Grid.ColumnDefinitions>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
           <ContentControl Style="{StaticResource AppMarkStyle}" Width="20" Height="20" VerticalAlignment="Center"/>
-          <TextBlock Text="{DynamicResource S_Settings_TitleBar}" FontSize="12.5" Foreground="{DynamicResource TextSecondary}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+          <TextBlock Text="{DynamicResource S_Settings_TitleBar}" FontSize="{DynamicResource AppFontSize12_5}" Foreground="{DynamicResource TextSecondary}" Margin="8,0,0,0" VerticalAlignment="Center"/>
         </StackPanel>
         <Border Grid.Column="1" Style="{StaticResource SegWrapStyle}" Margin="0,0,8,0" VerticalAlignment="Center"
                 ToolTip="{DynamicResource S_Settings_LanguageTooltip}">
@@ -159,7 +160,7 @@
       </Grid>
 
       <!-- Content -->
-      <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <ScrollViewer x:Name="MainScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="44,2,44,14">
           <!-- Hero -->
           <Grid Margin="2,0,2,12">
@@ -170,14 +171,14 @@
             </Grid.ColumnDefinitions>
             <ContentControl Style="{StaticResource AppMarkStyle}" Width="46" Height="46" VerticalAlignment="Center"/>
             <StackPanel Grid.Column="1" Margin="16,0,0,0" VerticalAlignment="Center">
-              <TextBlock x:Name="HeroTitle" Text="Limity" FontSize="25" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
-              <TextBlock Text="{DynamicResource S_Settings_Subtitle}" FontSize="12.5" Foreground="{DynamicResource TextTertiary}" Margin="0,2,0,0"/>
+              <TextBlock x:Name="HeroTitle" Text="Limity" FontSize="{DynamicResource AppFontSize25}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Text="{DynamicResource S_Settings_Subtitle}" FontSize="{DynamicResource AppFontSize12_5}" Foreground="{DynamicResource TextTertiary}" Margin="0,2,0,0"/>
             </StackPanel>
             <Border x:Name="StatusPillBorder" Grid.Column="2" CornerRadius="14" Background="{DynamicResource CardBg}" BorderBrush="{DynamicResource CardBorder}"
                     BorderThickness="1" Padding="10,5" VerticalAlignment="Center">
               <StackPanel Orientation="Horizontal">
                 <Ellipse x:Name="StatusPillDot" Width="6" Height="6" Fill="{DynamicResource Green}" Margin="0,0,7,0" VerticalAlignment="Center"/>
-                <TextBlock x:Name="StatusPillText" Text="{DynamicResource S_Status_Connecting}" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                <TextBlock x:Name="StatusPillText" Text="{DynamicResource S_Status_Connecting}" FontSize="{DynamicResource AppFontSize12}" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
               </StackPanel>
             </Border>
           </Grid>
@@ -243,11 +244,11 @@
           <!-- Accounts (compact) -->
           <TextBlock Text="{DynamicResource S_Settings_SectionAccounts}" Style="{StaticResource SecTitleStyle}"/>
           <TextBlock Text="{DynamicResource S_Settings_AccountsDesc}"
-                     FontSize="11.5" Foreground="{DynamicResource TextTertiary}" Margin="2,-3,2,6" TextWrapping="Wrap"/>
+                     FontSize="{DynamicResource AppFontSize11_5}" Foreground="{DynamicResource TextTertiary}" Margin="2,-3,2,6" TextWrapping="Wrap"/>
           <Border x:Name="RoutingWarning" Visibility="Collapsed" CornerRadius="4"
                   Background="{DynamicResource InfoWarnBg}" BorderBrush="{DynamicResource InfoWarnBorder}"
                   BorderThickness="1" Padding="10,7" Margin="0,0,0,10">
-            <TextBlock x:Name="RoutingWarningText" FontSize="11.5" Foreground="{DynamicResource InfoWarnFg}" TextWrapping="Wrap"
+            <TextBlock x:Name="RoutingWarningText" FontSize="{DynamicResource AppFontSize11_5}" Foreground="{DynamicResource InfoWarnFg}" TextWrapping="Wrap"
                        Text="{DynamicResource S_Settings_RoutingWarning}"/>
           </Border>
           <Border Style="{StaticResource CardStyle}">
@@ -277,7 +278,7 @@
                   <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBox x:Name="LowThresholdBox" Width="48" Height="28" TextAlignment="Right" Padding="5,0"
                              Style="{StaticResource AppTextBoxStyle}" LostFocus="ThresholdBox_LostFocus" KeyDown="ThresholdBox_KeyDown"/>
-                    <TextBlock Text="%" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                    <TextBlock Text="%" FontSize="{DynamicResource AppFontSize12}" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="4,0,0,0"/>
                   </StackPanel>
                 </Grid>
               </Border>
@@ -314,7 +315,7 @@
                   <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBox x:Name="FullThresholdBox" Width="48" Height="28" TextAlignment="Right" Padding="5,0"
                              Style="{StaticResource AppTextBoxStyle}" LostFocus="ThresholdBox_LostFocus" KeyDown="ThresholdBox_KeyDown"/>
-                    <TextBlock Text="%" FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                    <TextBlock Text="%" FontSize="{DynamicResource AppFontSize12}" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="4,0,0,0"/>
                   </StackPanel>
                 </Grid>
               </Border>
@@ -341,7 +342,7 @@
                 <Grid>
                   <TextBlock Text="{DynamicResource S_Settings_ColorClickHint}" Style="{StaticResource RowDescStyle}" VerticalAlignment="Center" Margin="0"/>
                   <Button Content="{DynamicResource S_Settings_ResetColors}" HorizontalAlignment="Right" Style="{StaticResource LinkButtonStyle}"
-                          FontSize="11.5" Click="ResetColors_Click"/>
+                          FontSize="{DynamicResource AppFontSize11_5}" Click="ResetColors_Click"/>
                 </Grid>
               </Border>
             </StackPanel>
@@ -364,7 +365,7 @@
                     <TextBlock Text="{DynamicResource S_Settings_RefreshIntervalDesc}" Style="{StaticResource RowDescStyle}"/>
                   </StackPanel>
                   <StackPanel Grid.Column="2" Width="300" VerticalAlignment="Center">
-                    <TextBlock x:Name="RefreshValueText" Text="{DynamicResource S_Settings_RefreshEveryFormat}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}"
+                    <TextBlock x:Name="RefreshValueText" Text="{DynamicResource S_Settings_RefreshEveryFormat}" FontSize="{DynamicResource AppFontSize11_5}" Foreground="{DynamicResource TextSecondary}"
                                HorizontalAlignment="Right" Margin="0,0,9,0"/>
                     <Slider x:Name="RefreshSlider" Style="{StaticResource FluentSliderStyle}" Margin="0,1,0,0"
                             ValueChanged="RefreshSlider_ValueChanged"/>
@@ -376,11 +377,11 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="*"/>
                       </Grid.ColumnDefinitions>
-                      <TextBlock Grid.Column="0" Text="{DynamicResource S_Settings_Refresh1Min}" FontSize="10" Foreground="{DynamicResource TextTertiary}" HorizontalAlignment="Left"/>
-                      <TextBlock Grid.Column="1" Text="{DynamicResource S_Settings_Refresh5Min}" FontSize="10" Foreground="{DynamicResource TextTertiary}" HorizontalAlignment="Center"/>
-                      <TextBlock Grid.Column="2" Text="{DynamicResource S_Settings_Refresh10Min}" FontSize="10" Foreground="{DynamicResource TextTertiary}" HorizontalAlignment="Center"/>
-                      <TextBlock Grid.Column="3" Text="{DynamicResource S_Settings_Refresh30Min}" FontSize="10" Foreground="{DynamicResource TextTertiary}" HorizontalAlignment="Center"/>
-                      <TextBlock Grid.Column="4" Text="{DynamicResource S_Settings_Refresh60Min}" FontSize="10" Foreground="{DynamicResource TextTertiary}" HorizontalAlignment="Right"/>
+                      <TextBlock Grid.Column="0" Text="{DynamicResource S_Settings_Refresh1Min}" FontSize="{DynamicResource AppFontSize10}" Foreground="{DynamicResource TextTertiary}" HorizontalAlignment="Left"/>
+                      <TextBlock Grid.Column="1" Text="{DynamicResource S_Settings_Refresh5Min}" FontSize="{DynamicResource AppFontSize10}" Foreground="{DynamicResource TextTertiary}" HorizontalAlignment="Center"/>
+                      <TextBlock Grid.Column="2" Text="{DynamicResource S_Settings_Refresh10Min}" FontSize="{DynamicResource AppFontSize10}" Foreground="{DynamicResource TextTertiary}" HorizontalAlignment="Center"/>
+                      <TextBlock Grid.Column="3" Text="{DynamicResource S_Settings_Refresh30Min}" FontSize="{DynamicResource AppFontSize10}" Foreground="{DynamicResource TextTertiary}" HorizontalAlignment="Center"/>
+                      <TextBlock Grid.Column="4" Text="{DynamicResource S_Settings_Refresh60Min}" FontSize="{DynamicResource AppFontSize10}" Foreground="{DynamicResource TextTertiary}" HorizontalAlignment="Right"/>
                     </Grid>
                   </StackPanel>
                 </Grid>
@@ -543,12 +544,49 @@
                   </Border>
                 </Grid>
               </Border>
+              <Border Style="{StaticResource SepStyle}"/>
+              <Border Style="{StaticResource RowBorderStyle}">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="&#xE8D2;" Style="{StaticResource RowIconStyle}"/>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                    <TextBlock Text="{DynamicResource S_Settings_FontTitle}" Style="{StaticResource RowTitleStyle}"/>
+                    <TextBlock Text="{DynamicResource S_Settings_FontDesc}" Style="{StaticResource RowDescStyle}"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <ComboBox x:Name="FontCombo" Width="200" Style="{StaticResource AppComboBoxStyle}"
+                              ToolTip="{DynamicResource S_Settings_FontComboTooltip}"
+                              AutomationProperties.Name="{DynamicResource S_Settings_FontTitle}"
+                              SelectionChanged="FontCombo_SelectionChanged"/>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                      <Button x:Name="FontDecreaseButton" Style="{StaticResource FontStepButtonStyle}" Click="FontDecrease_Click"
+                              ToolTip="{DynamicResource S_Settings_FontDecrease}"
+                              AutomationProperties.Name="{DynamicResource S_Settings_FontDecrease}">
+                        <TextBlock Text="&#xE738;" FontFamily="Segoe Fluent Icons" FontSize="{DynamicResource AppFontSize10}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      </Button>
+                      <TextBlock x:Name="FontSizeText" Text="100%" Width="46" TextAlignment="Center" VerticalAlignment="Center"
+                                 FontSize="{DynamicResource AppFontSize11_5}" Foreground="{DynamicResource TextSecondary}"/>
+                      <Button x:Name="FontIncreaseButton" Style="{StaticResource FontStepButtonStyle}" Click="FontIncrease_Click"
+                              ToolTip="{DynamicResource S_Settings_FontIncrease}"
+                              AutomationProperties.Name="{DynamicResource S_Settings_FontIncrease}">
+                        <TextBlock Text="&#xE710;" FontFamily="Segoe Fluent Icons" FontSize="{DynamicResource AppFontSize10}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      </Button>
+                    </StackPanel>
+                  </StackPanel>
+                </Grid>
+              </Border>
             </StackPanel>
           </Border>
 
           <StackPanel Orientation="Horizontal" Margin="2,2,0,0">
-            <TextBlock Text="&#xE73E;" FontFamily="Segoe Fluent Icons" FontSize="12" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" Margin="0,0,6,0"/>
-            <TextBlock Text="{DynamicResource S_Settings_AutoSave}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"/>
+            <TextBlock Text="&#xE73E;" FontFamily="Segoe Fluent Icons" FontSize="{DynamicResource AppFontSize12}" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+            <TextBlock Text="{DynamicResource S_Settings_AutoSave}" FontSize="{DynamicResource AppFontSize11_5}" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"/>
           </StackPanel>
         </StackPanel>
       </ScrollViewer>

@@ -78,6 +78,7 @@ public partial class App : Application
 
         _settings = _store.Load();
         Loc.SetLanguage(_settings.Language);
+        UiFont.Apply(_settings);
         _theme = new ThemeManager();
         _theme.Apply(_settings.Theme, raiseEvent: false);
         _theme.ApplyPalette(_settings);
@@ -288,7 +289,27 @@ public partial class App : Application
     }
 
     // ---------- Strip positioning ----------
+    private bool _stripPositionErrorLogged;
+
     private void UpdateStripPosition()
+    {
+        try
+        {
+            UpdateStripPositionCore();
+            _stripPositionErrorLogged = false;
+        }
+        catch (Exception ex)
+        {
+            // Taskbar can still be initializing during sign-in; keep retrying from the timer.
+            if (!_stripPositionErrorLogged)
+            {
+                _stripPositionErrorLogged = true;
+                Log.Error("Strip positioning failed; will retry", ex);
+            }
+        }
+    }
+
+    private void UpdateStripPositionCore()
     {
         if (_exiting || _strip == null) return;
         if (!_settings.ShowTaskbarStrip)
@@ -503,6 +524,11 @@ public partial class App : Application
             Loc.SetLanguage(_settings.Language);
             RefreshLocalization();
         }
+        if (change.HasFlag(SettingsChange.Font))
+        {
+            UiFont.Apply(_settings);
+            RefreshAppearance();
+        }
         if (change.HasFlag(SettingsChange.Theme))
         {
             _theme.Apply(_settings.Theme);
@@ -542,6 +568,14 @@ public partial class App : Application
                 _flyout?.Hide();
             }
         }
+    }
+
+    private void RefreshAppearance()
+    {
+        _settingsWindow?.ApplyFontSettings();
+        _flyout?.ApplyFontSettings();
+        _strip?.UpdateState(_quota.State, _settings);
+        if (_settings.ShowTaskbarStrip) UpdateStripPosition();
     }
 
     private void RefreshLocalization()

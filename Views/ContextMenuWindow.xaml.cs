@@ -17,6 +17,7 @@ public partial class ContextMenuWindow : Window
     public ContextMenuWindow(string appName, string headerSub, bool startupEnabled, bool isDark)
     {
         InitializeComponent();
+        Width = Math.Round(240 * UiFont.Scale);
         TitleText.Text = appName;
         Title = appName;
         HeaderSub.Text = headerSub;

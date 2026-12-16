@@ -98,6 +98,9 @@ public sealed class SettingsStore
             else s.FullThresholdPercent = Math.Min(100, s.LowQuotaThreshold + 1);
         }
         s.Language = Loc.Normalize(s.Language);
+        s.FontFamily = (s.FontFamily ?? "").Trim();
+        if (s.FontFamily.Length > 120) s.FontFamily = s.FontFamily[..120].Trim();
+        s.FontSizePercent = UiFont.NormalizePercent(s.FontSizePercent);
         if (s.Theme is not ("system" or "dark" or "light")) s.Theme = "system";
         if (s.StripPosition is not ("auto" or "left" or "right")) s.StripPosition = "auto";
         s.ColorLow = NormalizeHex(s.ColorLow);

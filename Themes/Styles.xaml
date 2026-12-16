@@ -57,7 +57,7 @@
     <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
     <Setter Property="Background" Value="{DynamicResource PillBg}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource PillBorder}"/>
-    <Setter Property="FontSize" Value="11.5"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppFontSize11_5}"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
     <Setter Property="Padding" Value="8,4"/>
     <Setter Property="Cursor" Value="Hand"/>
@@ -204,7 +204,7 @@
   <!-- Segmented control option -->
   <Style x:Key="SegmentRadioStyle" TargetType="RadioButton">
     <Setter Property="Foreground" Value="{DynamicResource SegmentText}"/>
-    <Setter Property="FontSize" Value="11.5"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppFontSize11_5}"/>
     <Setter Property="Cursor" Value="Hand"/>
     <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
     <Setter Property="Template">
@@ -231,7 +231,7 @@
   <!-- TextBox -->
   <Style x:Key="AppTextBoxStyle" TargetType="TextBox">
     <Setter Property="Height" Value="32"/>
-    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppFontSize12}"/>
     <Setter Property="Foreground" Value="{DynamicResource InputText}"/>
     <Setter Property="Background" Value="{DynamicResource InputBg}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}"/>
@@ -263,7 +263,7 @@
   <!-- PasswordBox -->
   <Style x:Key="AppPasswordBoxStyle" TargetType="PasswordBox">
     <Setter Property="Height" Value="32"/>
-    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppFontSize12}"/>
     <Setter Property="Foreground" Value="{DynamicResource InputText}"/>
     <Setter Property="Background" Value="{DynamicResource InputBg}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}"/>
@@ -296,7 +296,7 @@
   <Style x:Key="AppButtonStyle" TargetType="Button">
     <Setter Property="Height" Value="30"/>
     <Setter Property="Padding" Value="12,0"/>
-    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppFontSize12}"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
     <Setter Property="Foreground" Value="{DynamicResource ButtonText}"/>
     <Setter Property="Background" Value="{DynamicResource ButtonBg}"/>
@@ -351,6 +351,7 @@
 
   <!-- Tooltip -->
   <Style TargetType="ToolTip">
+    <Setter Property="FontFamily" Value="{DynamicResource AppFontFamily}"/>
     <Setter Property="Background" Value="Transparent"/>
     <Setter Property="Foreground" Value="{DynamicResource TooltipText}"/>
     <Setter Property="HasDropShadow" Value="False"/>
@@ -459,7 +460,7 @@
   <Style x:Key="AppSelectButtonStyle" TargetType="Button">
     <Setter Property="Height" Value="28"/>
     <Setter Property="Padding" Value="9,0"/>
-    <Setter Property="FontSize" Value="11.5"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppFontSize11_5}"/>
     <Setter Property="Background" Value="{DynamicResource InputBg}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}"/>
     <Setter Property="BorderThickness" Value="1"/>
@@ -489,8 +490,114 @@
     </Setter>
   </Style>
 
+
+  <!-- Compact +/- stepper button for the font size control -->
+  <Style x:Key="FontStepButtonStyle" TargetType="Button" BasedOn="{StaticResource AppButtonStyle}">
+    <Setter Property="Width" Value="28"/>
+    <Setter Property="Height" Value="28"/>
+    <Setter Property="Padding" Value="0"/>
+  </Style>
+
+  <!-- Font selector -->
+  <DataTemplate x:Key="AppComboBoxItemTemplate">
+    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+  </DataTemplate>
+  <Style x:Key="AppComboBoxItemStyle" TargetType="ComboBoxItem">
+    <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppFontSize12}"/>
+    <Setter Property="Padding" Value="8,5"/>
+    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ComboBoxItem">
+          <Border x:Name="Bd" CornerRadius="3" Background="Transparent" Padding="{TemplateBinding Padding}">
+            <ContentPresenter VerticalAlignment="Center"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsHighlighted" Value="True">
+              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource Hover}"/>
+            </Trigger>
+            <Trigger Property="IsSelected" Value="True">
+              <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SegmentSelectedBg}"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style x:Key="AppComboBoxStyle" TargetType="ComboBox">
+    <Setter Property="Height" Value="28"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppFontSize11_5}"/>
+    <Setter Property="Foreground" Value="{DynamicResource InputText}"/>
+    <Setter Property="Background" Value="{DynamicResource InputBg}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="Padding" Value="9,0,26,0"/>
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="MaxDropDownHeight" Value="300"/>
+    <Setter Property="ItemContainerStyle" Value="{StaticResource AppComboBoxItemStyle}"/>
+    <Setter Property="ItemTemplate" Value="{StaticResource AppComboBoxItemTemplate}"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ComboBox">
+          <Grid>
+            <Border x:Name="Bd" CornerRadius="4" Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                    SnapsToDevicePixels="True"/>
+            <ContentPresenter x:Name="ContentSite" IsHitTestVisible="False"
+                              Content="{TemplateBinding SelectionBoxItem}"
+                              ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                              ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}"
+                              ContentStringFormat="{TemplateBinding SelectionBoxItemStringFormat}"
+                              Margin="{TemplateBinding Padding}"
+                              VerticalAlignment="Center" HorizontalAlignment="Left"
+                              ClipToBounds="True"/>
+            <TextBlock x:Name="Arrow" Text="&#xE70D;" FontFamily="Segoe Fluent Icons" FontSize="{DynamicResource AppFontSize8}"
+                       Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"
+                       HorizontalAlignment="Right" Margin="0,1,9,0" IsHitTestVisible="False"/>
+            <ToggleButton x:Name="DropDownToggle" Focusable="False" ClickMode="Press"
+                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+              <ToggleButton.Template>
+                <ControlTemplate TargetType="ToggleButton">
+                  <Border Background="Transparent"/>
+                </ControlTemplate>
+              </ToggleButton.Template>
+            </ToggleButton>
+            <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
+                   AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
+              <Border x:Name="DropDownBorder" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                      MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                      Background="{DynamicResource TooltipBg}" BorderBrush="{DynamicResource TooltipBorder}"
+                      BorderThickness="1" CornerRadius="5" Padding="3" Margin="0,3,0,0">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                  <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                </ScrollViewer>
+              </Border>
+            </Popup>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+            </Trigger>
+            <Trigger Property="IsDropDownOpen" Value="True">
+              <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+            </Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True">
+              <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Opacity" Value="0.5"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <!-- Themed context menu -->
   <Style x:Key="AppContextMenuStyle" TargetType="ContextMenu">
+    <Setter Property="FontFamily" Value="{DynamicResource AppFontFamily}"/>
     <Setter Property="Background" Value="Transparent"/>
     <Setter Property="BorderThickness" Value="0"/>
     <Setter Property="Padding" Value="0"/>
@@ -507,8 +614,9 @@
     </Setter>
   </Style>
   <Style x:Key="AppMenuItemStyle" TargetType="MenuItem">
+    <Setter Property="FontFamily" Value="{DynamicResource AppFontFamily}"/>
     <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
-    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontSize" Value="{DynamicResource AppFontSize12}"/>
     <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
     <Setter Property="Template">
       <Setter.Value>

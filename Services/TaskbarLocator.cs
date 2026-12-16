@@ -23,6 +23,23 @@ public static class TaskbarLocator
         "MultitaskingViewFrame", "XamlExplorerHostIslandWindow", "NativeHWNDHost"
     };
 
+    private static bool _centered = true;
+    private static DateTimeOffset _centeredReadAt = DateTimeOffset.MinValue;
+
+    private static bool ReadCentered()
+    {
+        var now = DateTimeOffset.UtcNow;
+        if (now - _centeredReadAt < TimeSpan.FromSeconds(10)) return _centered;
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced");
+            if (key?.GetValue("TaskbarAl") is int al) _centered = al != 0;
+        }
+        catch { }
+        _centeredReadAt = now;
+        return _centered;
+    }
+
     public static TaskbarLayout? GetLayout(IntPtr ignoreHwnd = default)
     {
         var shell = Native.FindWindow("Shell_TrayWnd", null);
@@ -61,13 +78,7 @@ public static class TaskbarLocator
             child = Native.GetWindow(child, Native.GW_HWNDNEXT);
         }
 
-        bool centered = true;
-        try
-        {
-            using var key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced");
-            if (key?.GetValue("TaskbarAl") is int al) centered = al != 0;
-        }
-        catch { }
+        bool centered = ReadCentered();
 
         bool isBottom = tb.Top + tb.Height / 2 > Screen.PrimaryScreen?.Bounds.Height / 2;
         return new TaskbarLayout(shell, tb.Left, tb.Top, tb.Width, tb.Height, trayLeft, widgetRight, centered, isBottom);

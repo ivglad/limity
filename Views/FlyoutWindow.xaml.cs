@@ -23,6 +23,7 @@ public partial class FlyoutWindow : Window
     public event Action<AccountMoveRequest>? PriorityMoveRequested;
     public event Action? VisibilityChanged;
 
+    private const double BaseWidth = 392;
     private readonly DispatcherTimer _countdown;
     private Rect _anchorPx;
     private bool _rightAligned;
@@ -35,6 +36,7 @@ public partial class FlyoutWindow : Window
     {
         InitializeComponent();
         DataContext = ViewModel;
+        ApplyFontSettings();
         MaxHeight = Math.Max(420, SystemParameters.WorkArea.Height - 20);
 
         _countdown = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
@@ -102,6 +104,19 @@ public partial class FlyoutWindow : Window
     {
         IsDark = dark;
         WindowEffects.ApplyBackdrop(this, dark, BackdropKind.Acrylic);
+    }
+
+    public void ApplyFontSettings()
+    {
+        double width = Math.Round(BaseWidth * UiFont.Scale);
+        if (Math.Abs(Width - width) > 0.5) Width = width;
+        if (BodyScroll != null)
+        {
+            double maxHeight = Math.Min(UiFont.Size(440),
+                Math.Max(220, SystemParameters.WorkArea.Height - UiFont.Size(170)));
+            BodyScroll.MaxHeight = maxHeight;
+        }
+        if (IsVisible) Reposition();
     }
 
     public void WarmUp()

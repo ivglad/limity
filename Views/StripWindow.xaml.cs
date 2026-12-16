@@ -15,13 +15,27 @@ public partial class StripWindow : UserControl
 {
     private HwndSource? _host;
     private IntPtr _taskbar;
+    private bool _hostCreateFailedLogged;
     public IntPtr Handle => _host is { IsDisposed: false } ? _host.Handle : IntPtr.Zero;
     public event Action? LeftClick;
     public event Action? RightClick;
     public event Action? HoverChanged;
     public event Action? LayoutChanged;
 
-    private const double ValueColumnWidth = 36;
+    private const double BaseLabelSize = 10.0;
+    private const double BaseValueSize = 12.5;
+    private const double BaseValueGap = 10.0;
+    private const double BaseRowHeight = 17.0;
+    private const double BaseRowGap = 1.0;
+    private const double BaseVerticalPadding = 3.0;
+    private const double BaseLabelGap = 6.0;
+    private const double BaseIconGap = 8.0;
+    private const double DividerColumnWidth = 14.0;
+    private const double PillPaddingLeft = 8.0;
+    private const double PillPaddingRight = 9.0;
+    private const double IconSize = 16.0;
+    private const double MinStripHeight = 30.0;
+    private const double MaxStripHeight = 46.0;
     private const int MaxColumns = 10;
 
     private static readonly SolidColorBrush IdleBrush = CreateIdleBrush();
@@ -30,7 +44,6 @@ public partial class StripWindow : UserControl
     private Brush _dotBrush = Brushes.Gray;
     private AppState? _state;
     private AppSettings? _settings;
-    private int _columns = 3;
 
     private static SolidColorBrush CreateIdleBrush()
     {
@@ -51,7 +64,7 @@ public partial class StripWindow : UserControl
         _isDark = dark;
         Color c(string hex) => (Color)ColorConverter.ConvertFromString(hex);
         var icon = new SolidColorBrush(dark ? Colors.White : c("#FF1A1A1A"));
-        var label = new SolidColorBrush(dark ? c("#94FFFFFF") : c("#99000000"));
+        var label = new SolidColorBrush(dark ? c("#99FFFFFF") : c("#99000000"));
         var divider = new SolidColorBrush(dark ? c("#21FFFFFF") : c("#26000000"));
         var hover = new SolidColorBrush(dark ? c("#17FFFFFF") : c("#0F000000"));
         var dotBorder = new SolidColorBrush(dark ? c("#FF232528") : c("#FFF3F3F3"));
@@ -73,14 +86,28 @@ public partial class StripWindow : UserControl
         UpdatePillBackground();
     }
 
-    private void EnsureColumns(StackPanel panel, int columns)
+    private static double MeasureText(string text, double fontSize, FontWeight weight)
     {
+        var tb = new TextBlock
+        {
+            Text = text,
+            FontFamily = UiFont.StripFamily,
+            FontSize = fontSize,
+            FontWeight = weight,
+            FontStretch = FontStretches.Normal,
+            FontStyle = FontStyles.Normal
+        };
+        tb.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        return Math.Ceiling(tb.DesiredSize.Width) + 1;
+    }
+
+    private static void EnsureColumns(StackPanel panel, double[] widths, double gap, double fontSize)
+    {
+        int columns = widths.Length;
         while (panel.Children.Count < columns)
         {
             panel.Children.Add(new TextBlock
             {
-                Width = ValueColumnWidth,
-                FontSize = 11,
                 FontWeight = FontWeights.SemiBold,
                 TextAlignment = TextAlignment.Right,
                 VerticalAlignment = VerticalAlignment.Center
@@ -88,6 +115,13 @@ public partial class StripWindow : UserControl
         }
         while (panel.Children.Count > columns)
             panel.Children.RemoveAt(panel.Children.Count - 1);
+        for (int i = 0; i < columns; i++)
+        {
+            var cell = (TextBlock)panel.Children[i];
+            cell.Width = widths[i];
+            cell.FontSize = fontSize;
+            cell.Margin = new Thickness(i == 0 ? 0 : gap, 0, 0, 0);
+        }
     }
 
     private sealed record Cell(AccountSnapshot Account, QuotaSnapshot Quota, double? Pct);
@@ -148,17 +182,79 @@ public partial class StripWindow : UserControl
         int displayColumns1 = show1.Count + (overflow1 ? 1 : 0);
         int displayColumns2 = show2.Count + (overflow2 ? 1 : 0) + (providerOverflow ? 1 : 0);
         int columns = Math.Max(3, Math.Max(displayColumns1, displayColumns2));
-        if (columns != _columns || Row1Values.Children.Count != columns || Row2Values.Children.Count != columns)
+
+        // Typography matches the neighboring taskbar widget (Loady): 9.5 pt labels, 12.5 pt values,
+        // with the same 110% strip baseline so the default 100% setting looks right.
+        double scale = UiFont.StripScale;
+        double labelSize = BaseLabelSize * scale;
+        double valueSize = BaseValueSize * scale;
+        double rowHeight = BaseRowHeight * scale;
+        double rowGap = Math.Max(1.0, BaseRowGap * scale);
+        double verticalPadding = BaseVerticalPadding * scale;
+        double labelGap = BaseLabelGap * scale;
+        double iconGap = BaseIconGap * scale;
+
+        double idealHeight = 2 * rowHeight + rowGap + 2 * verticalPadding;
+        double targetHeight = Math.Clamp(Math.Round(idealHeight, 2), MinStripHeight, MaxStripHeight);
+
+        double labelWidth = 0;
+        if (!string.IsNullOrEmpty(Row1Label.Text))
+            labelWidth = Math.Max(labelWidth, MeasureText(Row1Label.Text, labelSize, FontWeights.Medium));
+        if (!string.IsNullOrEmpty(Row2Label.Text))
+            labelWidth = Math.Max(labelWidth, MeasureText(Row2Label.Text, labelSize, FontWeights.Medium));
+        labelWidth = Math.Ceiling(labelWidth) + labelGap;
+
+        double valueGap = BaseValueGap * scale;
+        string CellText(Cell cell) => cell.Pct.HasValue
+            ? $"{Math.Round(cell.Pct.Value):0}%"
+            : (loading ? "…" : "—");
+        string? Row1Text(int i)
         {
-            _columns = columns;
-            EnsureColumns(Row1Values, columns);
-            EnsureColumns(Row2Values, columns);
-            double newWidth = 101 + columns * ValueColumnWidth;
-            if (Math.Abs(Width - newWidth) > 0.1)
-            {
-                Width = newWidth;
-                LayoutChanged?.Invoke();
-            }
+            if (overflow1 && i == show1.Count) return $"+{hidden1}";
+            return i < show1.Count ? CellText(show1[i]) : null;
+        }
+        string? Row2Text(int i)
+        {
+            if (providerOverflow && i == displayColumns2 - 1) return $"+{hiddenProviders}";
+            if (overflow2 && i == show2.Count) return $"+{hidden2}";
+            return i < show2.Count ? CellText(show2[i]) : null;
+        }
+        var columnWidths = new double[columns];
+        double fallbackWidth = Math.Max(MeasureText("100%", valueSize, FontWeights.SemiBold),
+            MeasureText("+99", valueSize, FontWeights.SemiBold));
+        for (int i = 0; i < columns; i++)
+        {
+            double width = 0;
+            var t1 = Row1Text(i);
+            var t2 = Row2Text(i);
+            if (t1 != null) width = Math.Max(width, MeasureText(t1, valueSize, FontWeights.SemiBold));
+            if (t2 != null) width = Math.Max(width, MeasureText(t2, valueSize, FontWeights.SemiBold));
+            columnWidths[i] = width > 0 ? width : fallbackWidth;
+        }
+        double targetWidth = Math.Ceiling(
+            DividerColumnWidth + PillPaddingLeft + PillPaddingRight + IconSize + iconGap +
+            labelWidth + columnWidths.Sum() + Math.Max(0, columns - 1) * valueGap);
+
+        Row1Grid.Height = rowHeight;
+        Row2Grid.Height = rowHeight;
+        Row2Grid.Margin = new Thickness(0, rowGap, 0, 0);
+        Row1Label.FontSize = labelSize;
+        Row2Label.FontSize = labelSize;
+        Row1LabelColumn.Width = new GridLength(labelWidth, GridUnitType.Pixel);
+        Row2LabelColumn.Width = new GridLength(labelWidth, GridUnitType.Pixel);
+        RowsPanel.Margin = new Thickness(iconGap, 0, 0, 0);
+        RootGrid.Width = targetWidth;
+        RootGrid.Height = targetHeight;
+        StripPill.Height = targetHeight;
+        EnsureColumns(Row1Values, columnWidths, valueGap, valueSize);
+        EnsureColumns(Row2Values, columnWidths, valueGap, valueSize);
+
+        bool layoutChanged = Math.Abs(Width - targetWidth) > 0.1 || Math.Abs(Height - targetHeight) > 0.1;
+        if (layoutChanged)
+        {
+            Width = targetWidth;
+            Height = targetHeight;
+            LayoutChanged?.Invoke();
         }
 
         var fullBrush = QuotaColors.Brush(settings, "full", _isDark);
@@ -321,13 +417,13 @@ public partial class StripWindow : UserControl
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var markStyle = Application.Current?.TryFindResource("AppMarkStyle") as Style;
-        var mark = new ContentControl { Width = 20, Height = 20, VerticalAlignment = VerticalAlignment.Center, Focusable = false };
+        var mark = new ContentControl { Width = UiFont.Size(20), Height = UiFont.Size(20), VerticalAlignment = VerticalAlignment.Center, Focusable = false };
         if (markStyle != null) mark.Style = markStyle;
         header.Children.Add(mark);
         var titleText = new TextBlock
         {
             Text = string.IsNullOrWhiteSpace(settings.AppName) ? "Limity" : settings.AppName.Trim(),
-            FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = BrushOf(titleColor),
+            FontSize = UiFont.Size(13), FontWeight = FontWeights.SemiBold, Foreground = BrushOf(titleColor),
             VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(9, 0, 8, 0),
             TextTrimming = TextTrimming.CharacterEllipsis
         };
@@ -338,20 +434,20 @@ public partial class StripWindow : UserControl
             Text = state.LastSuccessAt.HasValue
                 ? Loc.F("S_Strip_UpdatedFormat", state.LastSuccessAt.Value)
                 : Loc.T("S_Flyout_NoData"),
-            FontSize = 11, Foreground = BrushOf(updatedColor), VerticalAlignment = VerticalAlignment.Center
+            FontSize = UiFont.Size(11), Foreground = BrushOf(updatedColor), VerticalAlignment = VerticalAlignment.Center
         };
         Grid.SetColumn(updated, 2);
         header.Children.Add(updated);
         root.Children.Add(header);
-        root.Children.Add(new Border { Height = 1, Background = BrushOf(divider), Margin = new Thickness(0, 9, 0, 8) });
+        root.Children.Add(new Border { Height = 1, Background = BrushOf(divider), Margin = new Thickness(0, UiFont.Size(9), 0, UiFont.Size(8)) });
 
         FrameworkElement GroupHeader(string title, string count)
         {
             var g = new Grid { Margin = new Thickness(2, 0, 2, 4) };
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            g.Children.Add(new TextBlock { Text = title, FontSize = 11.5, FontWeight = FontWeights.SemiBold, Foreground = BrushOf(groupColor) });
-            var cnt = new TextBlock { Text = count, FontSize = 10.5, Foreground = BrushOf(countColor) };
+            g.Children.Add(new TextBlock { Text = title, FontSize = UiFont.Size(11.5), FontWeight = FontWeights.SemiBold, Foreground = BrushOf(groupColor) });
+            var cnt = new TextBlock { Text = count, FontSize = UiFont.Size(10.5), Foreground = BrushOf(countColor) };
             Grid.SetColumn(cnt, 1);
             g.Children.Add(cnt);
             return g;
@@ -364,11 +460,11 @@ public partial class StripWindow : UserControl
             var bg = Color.FromArgb((byte)Math.Round(alpha * 255), color.R, color.G, color.B);
             return new Border
             {
-                Width = 56, Height = 21, CornerRadius = new CornerRadius(5), Margin = new Thickness(8, 0, 0, 0),
+                Width = UiFont.Size(56), Height = UiFont.Size(21), CornerRadius = new CornerRadius(5), Margin = new Thickness(UiFont.Size(8), 0, 0, 0),
                 Background = BrushOf(bg), VerticalAlignment = VerticalAlignment.Center,
                 Child = new TextBlock
                 {
-                    Text = text, FontSize = 12, FontWeight = FontWeights.SemiBold,
+                    Text = text, FontSize = UiFont.Size(12), FontWeight = FontWeights.SemiBold,
                     Foreground = BrushOf(color), HorizontalAlignment = HorizontalAlignment.Center,
                     VerticalAlignment = VerticalAlignment.Center
                 }
@@ -379,12 +475,12 @@ public partial class StripWindow : UserControl
         {
             return new Border
             {
-                Margin = new Thickness(6, 0, 0, 0),
-                Padding = new Thickness(6, 1, 6, 1),
+                Margin = new Thickness(UiFont.Size(6), 0, 0, 0),
+                Padding = new Thickness(UiFont.Size(6), UiFont.Size(1), UiFont.Size(6), UiFont.Size(1)),
                 CornerRadius = new CornerRadius(4),
                 Background = BrushOf(tagBg), BorderBrush = BrushOf(tagBorder), BorderThickness = new Thickness(1),
                 VerticalAlignment = VerticalAlignment.Center,
-                Child = new TextBlock { Text = text, FontSize = 10, Foreground = BrushOf(tagText) }
+                Child = new TextBlock { Text = text, FontSize = UiFont.Size(10), Foreground = BrushOf(tagText) }
             };
         }
 
@@ -392,20 +488,21 @@ public partial class StripWindow : UserControl
         {
             var color = SeverityColor(settings, severity);
             var icon = ProviderIcons.ForProvider(provider);
+            double marker = UiFont.Size(size);
             if (icon != null)
             {
                 return new Border
                 {
-                    Width = size + 4, Height = size + 4, CornerRadius = new CornerRadius((size + 4) / 2),
+                    Width = marker + 4, Height = marker + 4, CornerRadius = new CornerRadius((marker + 4) / 2),
                     Background = Brushes.White, BorderBrush = BrushOf(color), BorderThickness = new Thickness(1.5),
-                    VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 7, 0),
+                    VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, UiFont.Size(7), 0),
                     Child = new Image { Source = icon, Stretch = Stretch.Uniform, Margin = new Thickness(2) }
                 };
             }
             return new Ellipse
             {
-                Width = size, Height = size, Fill = BrushOf(color), VerticalAlignment = VerticalAlignment.Center,
-                Margin = new Thickness(0, 0, 7, 0)
+                Width = marker, Height = marker, Fill = BrushOf(color), VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, UiFont.Size(7), 0)
             };
         }
 
@@ -417,8 +514,8 @@ public partial class StripWindow : UserControl
             string sev = ResolveSeverity(pct, stopped, dimAll, low, full);
             var row = new Grid
             {
-                Height = indented ? 24 : 26,
-                Margin = indented ? new Thickness(20, 0, 2, 0) : new Thickness(2, 0, 2, 0)
+                Height = UiFont.Size(indented ? 24 : 26),
+                Margin = indented ? new Thickness(UiFont.Size(20), 0, 2, 0) : new Thickness(2, 0, 2, 0)
             };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -430,7 +527,7 @@ public partial class StripWindow : UserControl
             var nameText = new TextBlock
             {
                 Text = useLabel ? label : name,
-                FontSize = indented ? 12 : 12.5,
+                FontSize = UiFont.Size(indented ? 12 : 12.5),
                 FontWeight = indented ? FontWeights.Normal : FontWeights.Medium,
                 Foreground = BrushOf(stopped ? stoppedNameColor : (indented ? ocLabelColor : nameColor)),
                 TextTrimming = TextTrimming.CharacterEllipsis,
@@ -493,27 +590,28 @@ public partial class StripWindow : UserControl
                 }
                 else
                 {
-                    var nameRow = new Grid { Height = 22, Margin = new Thickness(2, 2, 2, 2) };
+                    var nameRow = new Grid { Height = UiFont.Size(22), Margin = new Thickness(2, 2, 2, 2) };
                     nameRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
                     nameRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                     nameRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                    double avatarSize = UiFont.Size(18);
                     var avatar = new Border
                     {
-                        Width = 18, Height = 18, CornerRadius = new CornerRadius(9),
+                        Width = avatarSize, Height = avatarSize, CornerRadius = new CornerRadius(avatarSize / 2),
                         Background = BrushOf(avatarBg), VerticalAlignment = VerticalAlignment.Center,
                         Child = new TextBlock
                         {
                             Text = string.IsNullOrWhiteSpace(name) ? "?" : char.ToUpperInvariant(name.Trim()[0]).ToString(),
-                            FontSize = 9, FontWeight = FontWeights.SemiBold, Foreground = BrushOf(avatarFg),
+                            FontSize = UiFont.Size(9), FontWeight = FontWeights.SemiBold, Foreground = BrushOf(avatarFg),
                             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
                         }
                     };
                     nameRow.Children.Add(avatar);
                     var accountName = new TextBlock
                     {
-                        Text = name, FontSize = 12, FontWeight = FontWeights.SemiBold,
+                        Text = name, FontSize = UiFont.Size(12), FontWeight = FontWeights.SemiBold,
                         Foreground = BrushOf(stopped ? stoppedNameColor : ocNameColor),
-                        VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(7, 0, 0, 0),
+                        VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(UiFont.Size(7), 0, 0, 0),
                         TextTrimming = TextTrimming.CharacterEllipsis
                     };
                     Grid.SetColumn(accountName, 1);
@@ -545,11 +643,11 @@ public partial class StripWindow : UserControl
             }
             if (groupRendered < group.Accounts.Count(a => a.Quotas.Count > 0)) truncated = true;
             if (groupRendered > 0 && group != shownGroups[^1])
-                root.Children.Add(new Border { Height = 1, Background = BrushOf(divider), Margin = new Thickness(2, 8, 2, 8) });
+                root.Children.Add(new Border { Height = 1, Background = BrushOf(divider), Margin = new Thickness(2, UiFont.Size(8), 2, UiFont.Size(8)) });
         }
 
         if (renderedAccounts == 0 && !failed && !loading)
-            root.Children.Add(new TextBlock { Text = Loc.T("S_Tooltip_NoVisibleAccounts"), FontSize = 12, Foreground = BrushOf(updatedColor), Margin = new Thickness(2, 2, 2, 4) });
+            root.Children.Add(new TextBlock { Text = Loc.T("S_Tooltip_NoVisibleAccounts"), FontSize = UiFont.Size(12), Foreground = BrushOf(updatedColor), Margin = new Thickness(2, 2, 2, 4) });
         if (truncated && (totalAccounts > renderedAccounts || hiddenProviders > 0))
         {
             var parts = new List<string>();
@@ -558,7 +656,7 @@ public partial class StripWindow : UserControl
             root.Children.Add(new TextBlock
             {
                 Text = Loc.F("S_Tooltip_MoreFormat", string.Join(Loc.T("S_Tooltip_ListAnd"), parts)),
-                FontSize = 11, Foreground = BrushOf(updatedColor), Margin = new Thickness(2, 4, 2, 2)
+                FontSize = UiFont.Size(11), Foreground = BrushOf(updatedColor), Margin = new Thickness(2, 4, 2, 2)
             });
         }
 
@@ -566,20 +664,20 @@ public partial class StripWindow : UserControl
         {
             BorderBrush = BrushOf(divider), BorderThickness = new Thickness(0, 1, 0, 0),
             Margin = new Thickness(0, 7, 0, 0), Padding = new Thickness(0, 7, 0, 0),
-            Child = new TextBlock { Text = Loc.T("S_Tooltip_ClickToOpen"), FontSize = 11, Foreground = BrushOf(footerColor) }
+            Child = new TextBlock { Text = Loc.T("S_Tooltip_ClickToOpen"), FontSize = UiFont.Size(11), Foreground = BrushOf(footerColor) }
         });
 
         var card = new Border
         {
-            Width = 352, Background = BrushOf(cardBg), BorderBrush = BrushOf(border), BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(8), Padding = new Thickness(14, 12, 14, 9), Margin = new Thickness(12),
+            Width = UiFont.Size(352), Background = BrushOf(cardBg), BorderBrush = BrushOf(border), BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(8), Padding = new Thickness(UiFont.Size(14), UiFont.Size(12), UiFont.Size(14), UiFont.Size(9)), Margin = new Thickness(12),
             Child = root,
             Effect = new DropShadowEffect { BlurRadius = 24, ShadowDepth = 6, Direction = 270, Opacity = 0.45, Color = Colors.Black }
         };
         return new ToolTip
         {
             Style = (Style)FindResource("StripTooltipStyle"), Content = card,
-            FontFamily = new FontFamily("Segoe UI Variable, Segoe UI"),
+            FontFamily = UiFont.Family,
             PlacementTarget = StripPill, Placement = PlacementMode.Custom, CustomPopupPlacementCallback = PlaceTooltip
         };
     }
@@ -636,27 +734,39 @@ public partial class StripWindow : UserControl
         if (_taskbar != taskbar || Handle == IntPtr.Zero)
         {
             Hide();
-            var parameters = new HwndSourceParameters(Loc.T("S_Strip_AutomationName"), width, height)
-            {
-                ParentWindow = taskbar,
-                WindowStyle = Native.WS_CHILD,
-                ExtendedWindowStyle = Native.WS_EX_NOACTIVATE,
-                UsesPerPixelTransparency = true,
-                PositionX = point.X,
-                PositionY = point.Y
-            };
+            HwndSource? host = null;
             try
             {
-                _host = new HwndSource(parameters);
+                var parameters = new HwndSourceParameters(Loc.T("S_Strip_AutomationName"), width, height)
+                {
+                    ParentWindow = taskbar,
+                    WindowStyle = Native.WS_CHILD,
+                    ExtendedWindowStyle = Native.WS_EX_NOACTIVATE,
+                    UsesPerPixelTransparency = true,
+                    PositionX = point.X,
+                    PositionY = point.Y
+                };
+                host = new HwndSource(parameters);
+                host.AddHook(OnTaskbarMessage);
+                host.RootVisual = this;
+                _host = host;
+                _taskbar = taskbar;
+                _hostCreateFailedLogged = false;
             }
-            catch (System.ComponentModel.Win32Exception) when (!Native.IsWindow(taskbar))
+            catch (Exception ex)
             {
-                // Explorer restarted during layout. Retry with its new HWND next tick.
+                // At sign-in the taskbar may still be starting or briefly owned by
+                // another desktop. Keep the app alive; the strip timer retries every second.
+                try { host?.Dispose(); } catch { }
+                _host = null;
+                _taskbar = IntPtr.Zero;
+                if (!_hostCreateFailedLogged)
+                {
+                    _hostCreateFailedLogged = true;
+                    Log.Error("Strip host creation failed; will retry", ex);
+                }
                 return;
             }
-            _host.AddHook(OnTaskbarMessage);
-            _host.RootVisual = this;
-            _taskbar = taskbar;
         }
         else if (Native.GetWindowRect(Handle, out var r) && r.Left == x && r.Top == y &&
                  r.Width == width && r.Height == height && Native.IsWindowVisible(Handle))

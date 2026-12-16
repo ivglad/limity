@@ -23,7 +23,8 @@ public enum SettingsChange
     Accounts = 128,
     Palette = 256,
     Title = 512,
-    Language = 1024
+    Language = 1024,
+    Font = 2048
 }
 
 public partial class SettingsWindow : Window
@@ -36,6 +37,7 @@ public partial class SettingsWindow : Window
     private RoutingState _routing = new();
     private bool _canManageRouting = true;
     private AppState? _lastState;
+    private FontChoice? _defaultFontChoice;
 
     public event Action<SettingsChange>? Changed;
     public event Action<string, string>? StrategyChangeRequested;
@@ -62,11 +64,31 @@ public partial class SettingsWindow : Window
         _accountsSignature = "";
         Title = Loc.F("S_SettingsWindowTitleFormat", _settings.AppName);
         SetRadio("language", _settings.Language);
+        LoadFontChoices();
+        UpdateFontSizeControls();
         RefreshValueText.Text = Loc.F("S_Settings_RefreshEveryFormat",
             QuotaFormat.FormatInterval(_settings.RefreshIntervalSeconds));
         UpdateRangeAndSwatches();
         if (_lastState != null) UpdateStatus(_lastState, _settings);
         _loading = false;
+    }
+
+    public void ApplyFontSettings()
+    {
+        double extentBefore = MainScroll?.ScrollableHeight ?? 0;
+        double offsetBefore = MainScroll?.VerticalOffset ?? 0;
+        double bottomDistance = Math.Max(0, extentBefore - offsetBefore);
+        bool keepBottom = extentBefore > 0 && bottomDistance < 8;
+        _accountsSignature = "";
+        if (_lastState != null) UpdateStatus(_lastState, _settings);
+        UpdateFontSizeControls();
+        if (MainScroll != null)
+        {
+            MainScroll.UpdateLayout();
+            if (keepBottom) MainScroll.ScrollToEnd();
+            else if (bottomDistance < 120)
+                MainScroll.ScrollToVerticalOffset(Math.Max(0, MainScroll.ScrollableHeight - bottomDistance));
+        }
     }
 
     public void ApplyTheme(bool dark)
@@ -85,6 +107,9 @@ public partial class SettingsWindow : Window
         HeroTitle.Text = _settings.AppName;
         Title = Loc.F("S_SettingsWindowTitleFormat", _settings.AppName);
         SetRadio("language", _settings.Language);
+        _settings.FontSizePercent = UiFont.NormalizePercent(_settings.FontSizePercent);
+        LoadFontChoices();
+        UpdateFontSizeControls();
         LiveRefreshToggle.IsChecked = _settings.LiveRefreshOnOpen;
         StripToggle.IsChecked = _settings.ShowTaskbarStrip;
         LowAlertToggle.IsChecked = _settings.LowQuotaAlert;
@@ -101,6 +126,53 @@ public partial class SettingsWindow : Window
             QuotaFormat.FormatInterval(_settings.RefreshIntervalSeconds));
         UpdateRangeAndSwatches();
         _loading = false;
+    }
+
+    private void LoadFontChoices()
+    {
+        FontCombo.Items.Clear();
+        _defaultFontChoice = new FontChoice { Name = Loc.T("S_Settings_FontDefault"), Value = "" };
+        FontCombo.Items.Add(_defaultFontChoice);
+        foreach (var name in UiFont.InstalledFamilies)
+            FontCombo.Items.Add(new FontChoice { Name = name, Value = name });
+
+        string current = UiFont.NormalizeFamilyName(_settings.FontFamily);
+        FontChoice selected = _defaultFontChoice;
+        if (!string.IsNullOrEmpty(current))
+        {
+            selected = FontCombo.Items.OfType<FontChoice>()
+                .FirstOrDefault(c => string.Equals(c.Value, current, StringComparison.OrdinalIgnoreCase))
+                ?? _defaultFontChoice;
+        }
+        FontCombo.SelectedItem = selected;
+    }
+
+    private void UpdateFontSizeControls()
+    {
+        if (FontSizeText == null) return;
+        FontSizeText.Text = $"{_settings.FontSizePercent}%";
+        FontDecreaseButton.IsEnabled = _settings.FontSizePercent > UiFont.MinPercent;
+        FontIncreaseButton.IsEnabled = _settings.FontSizePercent < UiFont.MaxPercent;
+    }
+
+    private void FontCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_loading || FontCombo.SelectedItem is not FontChoice choice) return;
+        if (_settings.FontFamily == choice.Value) return;
+        _settings.FontFamily = choice.Value;
+        Changed?.Invoke(SettingsChange.Font);
+    }
+
+    private void FontDecrease_Click(object sender, RoutedEventArgs e) => ChangeFontSize(-UiFont.StepPercent);
+    private void FontIncrease_Click(object sender, RoutedEventArgs e) => ChangeFontSize(UiFont.StepPercent);
+
+    private void ChangeFontSize(int delta)
+    {
+        int next = Math.Clamp(_settings.FontSizePercent + delta, UiFont.MinPercent, UiFont.MaxPercent);
+        if (next == _settings.FontSizePercent) return;
+        _settings.FontSizePercent = next;
+        UpdateFontSizeControls();
+        Changed?.Invoke(SettingsChange.Font);
     }
 
     private void UpdateRangeAndSwatches()
@@ -501,7 +573,7 @@ public partial class SettingsWindow : Window
         left.Children.Add(new TextBlock
         {
             Text = ProviderCatalog.Title(provider),
-            FontSize = 12.5,
+            FontSize = UiFont.Size(12.5),
             FontWeight = FontWeights.SemiBold,
             Foreground = (Brush)FindResource("TextPrimary"),
             VerticalAlignment = VerticalAlignment.Center,
@@ -510,7 +582,7 @@ public partial class SettingsWindow : Window
         var countText = new TextBlock
         {
             Text = QuotaFormat.AccountsCount(accountCount),
-            FontSize = 11.5,
+            FontSize = UiFont.Size(11.5),
             Foreground = (Brush)FindResource("TextTertiary"),
             Margin = new Thickness(8, 1, 0, 0),
             VerticalAlignment = VerticalAlignment.Center
@@ -523,7 +595,7 @@ public partial class SettingsWindow : Window
         right.Children.Add(new TextBlock
         {
             Text = Loc.T("S_Provider_StrategyLabel"),
-            FontSize = 11.5,
+            FontSize = UiFont.Size(11.5),
             Foreground = (Brush)FindResource("TextTertiary"),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 8, 0)
@@ -544,7 +616,7 @@ public partial class SettingsWindow : Window
         var label = new TextBlock
         {
             Text = RoutingCatalog.FullLabel(provider, routing),
-            FontSize = 11.5,
+            FontSize = UiFont.Size(11.5),
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis
         };
@@ -554,7 +626,7 @@ public partial class SettingsWindow : Window
         {
             Text = "\uE70D",
             FontFamily = new FontFamily("Segoe Fluent Icons"),
-            FontSize = 8,
+            FontSize = UiFont.Size(8),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(10, 1, 0, 0)
         };
@@ -632,7 +704,7 @@ public partial class SettingsWindow : Window
                 Margin = new Thickness(0, 0, 8, 0),
                 Child = new TextBlock
                 {
-                    Text = initial, FontSize = 10.5, FontWeight = FontWeights.SemiBold,
+                    Text = initial, FontSize = UiFont.Size(10.5), FontWeight = FontWeights.SemiBold,
                     Foreground = (Brush)FindResource(fgKey),
                     HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
                 }
@@ -652,7 +724,7 @@ public partial class SettingsWindow : Window
         var caption = new TextBlock
         {
             Text = CaptionText(),
-            FontSize = 11.5,
+            FontSize = UiFont.Size(11.5),
             Foreground = (Brush)FindResource("TextTertiary"),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(10, 0, 8, 0),
@@ -663,7 +735,7 @@ public partial class SettingsWindow : Window
             Style = (Style)FindResource("AppTextBoxStyle"),
             Height = 27, Width = 250,
             Padding = new Thickness(6, 0, 6, 0),
-            FontSize = 11.5,
+            FontSize = UiFont.Size(11.5),
             VerticalAlignment = VerticalAlignment.Center,
             Text = hasAlias ? alias!.Trim() : account.DisplayName,
             ToolTip = Loc.T("S_Settings_AliasTooltip")
@@ -714,7 +786,7 @@ public partial class SettingsWindow : Window
         priorityPanel.Children.Add(new TextBlock
         {
             Text = account.Priority > 0 ? $"#{account.Priority}" : "—",
-            FontSize = 11,
+            FontSize = UiFont.Size(11),
             Foreground = (Brush)FindResource("TextTertiary"),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 3, 0),
@@ -726,7 +798,7 @@ public partial class SettingsWindow : Window
             IsEnabled = _canManageRouting && upTargetId != null,
             ToolTip = _canManageRouting ? Loc.T("S_Priority_MoveUp") : priorityTip,
             Focusable = false,
-            Content = new TextBlock { Text = "\uE70E", FontFamily = new FontFamily("Segoe Fluent Icons"), FontSize = 8 }
+            Content = new TextBlock { Text = "\uE70E", FontFamily = new FontFamily("Segoe Fluent Icons"), FontSize = UiFont.Size(8) }
         };
         up.Click += (_, e) =>
         {
@@ -741,7 +813,7 @@ public partial class SettingsWindow : Window
             IsEnabled = _canManageRouting && downTargetId != null,
             ToolTip = _canManageRouting ? Loc.T("S_Priority_MoveDown") : priorityTip,
             Focusable = false,
-            Content = new TextBlock { Text = "\uE70D", FontFamily = new FontFamily("Segoe Fluent Icons"), FontSize = 8 }
+            Content = new TextBlock { Text = "\uE70D", FontFamily = new FontFamily("Segoe Fluent Icons"), FontSize = UiFont.Size(8) }
         };
         down.Click += (_, e) =>
         {
@@ -760,7 +832,7 @@ public partial class SettingsWindow : Window
         var activeStatus = new TextBlock
         {
             Text = account.IsActive ? Loc.T("S_Settings_AccountActive") : Loc.T("S_Settings_AccountOff"),
-            FontSize = 11.5,
+            FontSize = UiFont.Size(11.5),
             Foreground = (Brush)FindResource(account.IsActive ? "TextSecondary" : "TextTertiary"),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 6, 0),
@@ -801,7 +873,7 @@ public partial class SettingsWindow : Window
         var status = new TextBlock
         {
             Text = visible ? Loc.T("S_Settings_AccountShown") : Loc.T("S_Settings_AccountHidden"),
-            FontSize = 11.5,
+            FontSize = UiFont.Size(11.5),
             Foreground = (Brush)FindResource(visible ? "TextSecondary" : "TextTertiary"),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 8, 0),
@@ -848,6 +920,13 @@ public partial class SettingsWindow : Window
 
     private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
     private void Close_Click(object sender, RoutedEventArgs e) => Close();
+
+    private sealed class FontChoice
+    {
+        public string Name { get; init; } = "";
+        public string Value { get; init; } = "";
+        public override string ToString() => Name;
+    }
 
     private static IEnumerable<T> FindLogicalChildren<T>(DependencyObject root) where T : DependencyObject
     {

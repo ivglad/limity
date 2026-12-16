@@ -5,7 +5,7 @@
         Title="{DynamicResource S_Flyout_WindowTitle}"
         Width="392" SizeToContent="Height"
         WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
-        Background="Transparent" FontFamily="Segoe UI Variable, Segoe UI"
+        Background="Transparent" FontFamily="{DynamicResource AppFontFamily}"
         TextOptions.TextFormattingMode="Ideal" UseLayoutRounding="True"
         SnapsToDevicePixels="True" PreviewKeyDown="Window_PreviewKeyDown">
   <WindowChrome.WindowChrome>
@@ -29,7 +29,7 @@
     <!-- percent text -->
     <Style x:Key="PercentTextStyle" TargetType="TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource SeverityFullBrush}"/>
-      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontSize" Value="{DynamicResource AppFontSize12_5}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
       <Style.Triggers>
@@ -89,7 +89,7 @@
       </Style.Triggers>
     </Style>
     <Style x:Key="AvatarTextStyle" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="11.5"/>
+      <Setter Property="FontSize" Value="{DynamicResource AppFontSize11_5}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Foreground" Value="{DynamicResource AvatarBlueFg}"/>
       <Setter Property="HorizontalAlignment" Value="Center"/>
@@ -123,7 +123,7 @@
     </Style>
     <Style x:Key="InfoTextStyle" TargetType="TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource InfoWarnFg}"/>
-      <Setter Property="FontSize" Value="11.5"/>
+      <Setter Property="FontSize" Value="{DynamicResource AppFontSize11_5}"/>
       <Setter Property="TextWrapping" Value="Wrap"/>
       <Style.Triggers>
         <DataTrigger Binding="{Binding InfoKind}" Value="error">
@@ -133,7 +133,7 @@
     </Style>
     <Style x:Key="InfoIconStyle" TargetType="TextBlock">
       <Setter Property="FontFamily" Value="Segoe Fluent Icons"/>
-      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="FontSize" Value="{DynamicResource AppFontSize14}"/>
       <Setter Property="Foreground" Value="{DynamicResource InfoWarnFg}"/>
       <Setter Property="VerticalAlignment" Value="Top"/>
       <Setter Property="Margin" Value="0,1,0,0"/>
@@ -149,7 +149,7 @@
     <!-- Compact single-window account row -->
     <Style x:Key="CompactPercentTextStyle" TargetType="TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource SeverityFullBrush}"/>
-      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="FontSize" Value="{DynamicResource AppFontSize12_5}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="VerticalAlignment" Value="Center"/>
       <Style.Triggers>
@@ -211,24 +211,24 @@
                 </Border>
               </Grid>
               <TextBlock Grid.Column="1" Text="{Binding Title}" Margin="9,0,8,0"
-                         FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"
+                         FontSize="{DynamicResource AppFontSize13}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"
                          VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
               <Border Grid.Column="2" CornerRadius="9" Background="{DynamicResource PillBg}"
                       BorderBrush="{DynamicResource PillBorder}" BorderThickness="1" Padding="7,1" VerticalAlignment="Center">
-                <TextBlock Text="{Binding PlanLabel}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource PillText}"/>
+                <TextBlock Text="{Binding PlanLabel}" FontSize="{DynamicResource AppFontSize10_5}" FontWeight="SemiBold" Foreground="{DynamicResource PillText}"/>
               </Border>
               <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0"
                           Visibility="{Binding PriorityVisibility}">
-                <TextBlock Text="{Binding PriorityText}" FontSize="10" Foreground="{DynamicResource TextTertiary}"
+                <TextBlock Text="{Binding PriorityText}" FontSize="{DynamicResource AppFontSize10}" Foreground="{DynamicResource TextTertiary}"
                            VerticalAlignment="Center" Margin="0,0,1,0"
                            ToolTip="{Binding PriorityTooltip}"/>
                 <Button Style="{StaticResource PriorityButtonStyle}" Click="PriorityUp_Click"
                         IsEnabled="{Binding CanMoveUp}" ToolTip="{Binding MoveUpTooltip}">
-                  <TextBlock Text="&#xE70E;" FontFamily="Segoe Fluent Icons" FontSize="8"/>
+                  <TextBlock Text="&#xE70E;" FontFamily="Segoe Fluent Icons" FontSize="{DynamicResource AppFontSize8}"/>
                 </Button>
                 <Button Style="{StaticResource PriorityButtonStyle}" Click="PriorityDown_Click"
                         IsEnabled="{Binding CanMoveDown}" ToolTip="{Binding MoveDownTooltip}">
-                  <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons" FontSize="8"/>
+                  <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons" FontSize="{DynamicResource AppFontSize8}"/>
                 </Button>
               </StackPanel>
             </Grid>
@@ -240,7 +240,7 @@
               <local:QuotaBar Value="{Binding Windows[0].BarPercent, Mode=OneWay}" Style="{StaticResource CompactBarStyle}" VerticalAlignment="Center"/>
               <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="10,0,0,0" VerticalAlignment="Center">
                 <TextBlock Text="{Binding Windows[0].PercentValueText}" Style="{StaticResource CompactPercentTextStyle}"/>
-                <TextBlock Text="{DynamicResource S_Flyout_Left}" FontSize="11" Foreground="{DynamicResource TextTertiary}" Margin="3,0,0,0"
+                <TextBlock Text="{DynamicResource S_Flyout_Left}" FontSize="{DynamicResource AppFontSize11}" Foreground="{DynamicResource TextTertiary}" Margin="3,0,0,0"
                            VerticalAlignment="Center" Visibility="{Binding Windows[0].LeftVisibility}"/>
               </StackPanel>
             </Grid>
@@ -250,14 +250,14 @@
                 <ColumnDefinition Width="Auto"/>
               </Grid.ColumnDefinitions>
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="&#xE823;" FontFamily="Segoe Fluent Icons" FontSize="11" Foreground="{DynamicResource TextTertiary}"
+                <TextBlock Text="&#xE823;" FontFamily="Segoe Fluent Icons" FontSize="{DynamicResource AppFontSize11}" Foreground="{DynamicResource TextTertiary}"
                            Margin="0,0,4,0" VerticalAlignment="Center"/>
-                <TextBlock Text="{Binding Windows[0].ResetText}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding Windows[0].ResetText}" FontSize="{DynamicResource AppFontSize11_5}" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"/>
               </StackPanel>
               <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding CreditsVisibility}">
-                <TextBlock Text="&#xE7A7;" FontFamily="Segoe Fluent Icons" FontSize="11" Foreground="{DynamicResource TextSecondary}"
+                <TextBlock Text="&#xE7A7;" FontFamily="Segoe Fluent Icons" FontSize="{DynamicResource AppFontSize11}" Foreground="{DynamicResource TextSecondary}"
                            Margin="0,0,4,0" VerticalAlignment="Center"/>
-                <TextBlock Text="{Binding CreditsText}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding CreditsText}" FontSize="{DynamicResource AppFontSize11_5}" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
               </StackPanel>
             </Grid>
           </StackPanel>
@@ -274,11 +274,11 @@
               <ColumnDefinition Width="*"/>
               <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <TextBlock Text="{Binding Label}" Visibility="{Binding LabelVisibility}" FontSize="12.5" FontWeight="SemiBold"
+            <TextBlock Text="{Binding Label}" Visibility="{Binding LabelVisibility}" FontSize="{DynamicResource AppFontSize12_5}" FontWeight="SemiBold"
                        Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center"/>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
               <TextBlock Text="{Binding PercentValueText}" Style="{StaticResource PercentTextStyle}"/>
-              <TextBlock Text="{DynamicResource S_Flyout_Left}" FontSize="11" Foreground="{DynamicResource TextTertiary}" Margin="3,0,0,0"
+              <TextBlock Text="{DynamicResource S_Flyout_Left}" FontSize="{DynamicResource AppFontSize11}" Foreground="{DynamicResource TextTertiary}" Margin="3,0,0,0"
                          VerticalAlignment="Center" Visibility="{Binding LeftVisibility}"/>
             </StackPanel>
           </Grid>
@@ -288,11 +288,11 @@
               <ColumnDefinition Width="*"/>
               <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <TextBlock Text="{Binding UsedText}" Visibility="{Binding UsedVisibility}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"/>
+            <TextBlock Text="{Binding UsedText}" Visibility="{Binding UsedVisibility}" FontSize="{DynamicResource AppFontSize11_5}" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"/>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-              <TextBlock Text="&#xE823;" FontFamily="Segoe Fluent Icons" FontSize="11" Foreground="{DynamicResource TextTertiary}"
+              <TextBlock Text="&#xE823;" FontFamily="Segoe Fluent Icons" FontSize="{DynamicResource AppFontSize11}" Foreground="{DynamicResource TextTertiary}"
                          Margin="0,0,4,0" VerticalAlignment="Center"/>
-              <TextBlock Text="{Binding ResetText}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"/>
+              <TextBlock Text="{Binding ResetText}" FontSize="{DynamicResource AppFontSize11_5}" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"/>
             </StackPanel>
           </Grid>
         </StackPanel>
@@ -322,33 +322,33 @@
                 </Border>
               </Grid>
               <TextBlock Grid.Column="1" Text="{Binding Title}" Margin="9,0,8,0"
-                         FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"
+                         FontSize="{DynamicResource AppFontSize13}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"
                          VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
               <Border Grid.Column="2" CornerRadius="9" Background="{DynamicResource PillBg}"
                       BorderBrush="{DynamicResource PillBorder}" BorderThickness="1" Padding="7,1" VerticalAlignment="Center">
-                <TextBlock Text="{Binding PlanLabel}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource PillText}"/>
+                <TextBlock Text="{Binding PlanLabel}" FontSize="{DynamicResource AppFontSize10_5}" FontWeight="SemiBold" Foreground="{DynamicResource PillText}"/>
               </Border>
               <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0,0,0"
                           Visibility="{Binding PriorityVisibility}">
-                <TextBlock Text="{Binding PriorityText}" FontSize="10" Foreground="{DynamicResource TextTertiary}"
+                <TextBlock Text="{Binding PriorityText}" FontSize="{DynamicResource AppFontSize10}" Foreground="{DynamicResource TextTertiary}"
                            VerticalAlignment="Center" Margin="0,0,1,0"
                            ToolTip="{Binding PriorityTooltip}"/>
                 <Button Style="{StaticResource PriorityButtonStyle}" Click="PriorityUp_Click"
                         IsEnabled="{Binding CanMoveUp}" ToolTip="{Binding MoveUpTooltip}">
-                  <TextBlock Text="&#xE70E;" FontFamily="Segoe Fluent Icons" FontSize="8"/>
+                  <TextBlock Text="&#xE70E;" FontFamily="Segoe Fluent Icons" FontSize="{DynamicResource AppFontSize8}"/>
                 </Button>
                 <Button Style="{StaticResource PriorityButtonStyle}" Click="PriorityDown_Click"
                         IsEnabled="{Binding CanMoveDown}" ToolTip="{Binding MoveDownTooltip}">
-                  <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons" FontSize="8"/>
+                  <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons" FontSize="{DynamicResource AppFontSize8}"/>
                 </Button>
               </StackPanel>
             </Grid>
             <ItemsControl ItemsSource="{Binding Windows}" ItemTemplate="{StaticResource QuotaWindowTemplate}" Focusable="False"/>
             <Border Padding="0,6,0,0" Visibility="{Binding CreditsVisibility}">
               <StackPanel Orientation="Horizontal">
-                <TextBlock Text="&#xE7A7;" FontFamily="Segoe Fluent Icons" FontSize="11" Foreground="{DynamicResource TextSecondary}"
+                <TextBlock Text="&#xE7A7;" FontFamily="Segoe Fluent Icons" FontSize="{DynamicResource AppFontSize11}" Foreground="{DynamicResource TextSecondary}"
                            Margin="0,0,4,0" VerticalAlignment="Center"/>
-                <TextBlock Text="{Binding CreditsText}" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding CreditsText}" FontSize="{DynamicResource AppFontSize11_5}" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center"/>
               </StackPanel>
             </Border>
           </StackPanel>
@@ -364,16 +364,16 @@
             <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
-          <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}"
+          <TextBlock Text="{Binding Title}" FontSize="{DynamicResource AppFontSize13}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}"
                      VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-          <TextBlock Grid.Column="1" Text="{Binding CountText}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}"
+          <TextBlock Grid.Column="1" Text="{Binding CountText}" FontSize="{DynamicResource AppFontSize11_5}" Foreground="{DynamicResource TextTertiary}"
                      VerticalAlignment="Center" Margin="6,1,0,0"/>
           <Button Grid.Column="2" Style="{StaticResource StrategyChipStyle}" Click="Strategy_Click"
                   ToolTip="{Binding StrategyTooltip}" Margin="8,0,0,0" Focusable="False"
                   IsEnabled="{Binding CanManageRouting}">
             <StackPanel Orientation="Horizontal">
-              <TextBlock Text="{Binding StrategyLabel}" FontSize="10.5" VerticalAlignment="Center"/>
-              <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons" FontSize="8" Margin="4,1,0,0"
+              <TextBlock Text="{Binding StrategyLabel}" FontSize="{DynamicResource AppFontSize10_5}" VerticalAlignment="Center"/>
+              <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons" FontSize="{DynamicResource AppFontSize8}" Margin="4,1,0,0"
                          Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"/>
             </StackPanel>
           </Button>
@@ -423,15 +423,15 @@
         </Grid.ColumnDefinitions>
         <ContentControl Style="{StaticResource AppMarkStyle}" Width="30" Height="30" VerticalAlignment="Center"/>
         <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
-          <TextBlock Text="{Binding AppTitle}" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+          <TextBlock Text="{Binding AppTitle}" FontSize="{DynamicResource AppFontSize15}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
           <StackPanel Orientation="Horizontal" Margin="0,1,0,0">
             <Ellipse Width="6" Height="6" Margin="0,0,6,0" VerticalAlignment="Center" Style="{StaticResource StatusDotStyle}"/>
-            <TextBlock Text="{Binding StatusText}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"
+            <TextBlock Text="{Binding StatusText}" FontSize="{DynamicResource AppFontSize11_5}" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"
                        TextTrimming="CharacterEllipsis"/>
           </StackPanel>
         </StackPanel>
         <Button Grid.Column="2" Style="{StaticResource IconButtonStyle}" Click="Refresh_Click" ToolTip="{DynamicResource S_Flyout_RefreshTooltip}">
-          <TextBlock x:Name="RefreshGlyph" Text="&#xE72C;" FontFamily="Segoe Fluent Icons" FontSize="15"
+          <TextBlock x:Name="RefreshGlyph" Text="&#xE72C;" FontFamily="Segoe Fluent Icons" FontSize="{DynamicResource AppFontSize15}"
                      RenderTransformOrigin="0.5,0.5">
             <TextBlock.RenderTransform>
               <RotateTransform x:Name="RefreshRotate" Angle="0"/>
@@ -439,7 +439,7 @@
           </TextBlock>
         </Button>
         <Button Grid.Column="3" Style="{StaticResource IconButtonStyle}" Click="Settings_Click" ToolTip="{DynamicResource S_Flyout_SettingsTooltip}">
-          <TextBlock Text="&#xE713;" FontFamily="Segoe Fluent Icons" FontSize="15"/>
+          <TextBlock Text="&#xE713;" FontFamily="Segoe Fluent Icons" FontSize="{DynamicResource AppFontSize15}"/>
         </Button>
       </Grid>
 
@@ -453,7 +453,7 @@
           </Grid.ColumnDefinitions>
           <TextBlock Style="{StaticResource InfoIconStyle}"/>
           <StackPanel Grid.Column="1" Margin="9,0,8,0">
-            <TextBlock Text="{Binding InfoTitle}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
+            <TextBlock Text="{Binding InfoTitle}" FontSize="{DynamicResource AppFontSize12}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}"/>
             <TextBlock Text="{Binding InfoText}" Style="{StaticResource InfoTextStyle}"/>
           </StackPanel>
           <Button Grid.Column="2" Content="{Binding InfoAction}" Style="{StaticResource InfoActionButtonStyle}"
@@ -468,8 +468,8 @@
 
           <!-- Empty state -->
           <StackPanel Visibility="{Binding EmptyVisibility}" Margin="0,22,0,24" HorizontalAlignment="Center">
-            <TextBlock Text="{Binding EmptyTitle}" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center"/>
-            <TextBlock Text="{Binding EmptyText}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}" Margin="0,4,0,0" HorizontalAlignment="Center"/>
+            <TextBlock Text="{Binding EmptyTitle}" FontSize="{DynamicResource AppFontSize13}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center"/>
+            <TextBlock Text="{Binding EmptyText}" FontSize="{DynamicResource AppFontSize11_5}" Foreground="{DynamicResource TextTertiary}" Margin="0,4,0,0" HorizontalAlignment="Center"/>
           </StackPanel>
         </StackPanel>
       </ScrollViewer>
@@ -481,11 +481,11 @@
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
-          <TextBlock Text="{Binding UpdatedText}" FontSize="11.5" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"/>
+          <TextBlock Text="{Binding UpdatedText}" FontSize="{DynamicResource AppFontSize11_5}" Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"/>
           <Button Grid.Column="1" Style="{StaticResource LinkButtonStyle}" Click="OpenDashboard_Click">
             <StackPanel Orientation="Horizontal">
-              <TextBlock Text="{DynamicResource S_OpenDashboard}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource Accent}"/>
-              <TextBlock Text="&#xE8A7;" FontFamily="Segoe Fluent Icons" FontSize="11" Margin="5,0,0,0"
+              <TextBlock Text="{DynamicResource S_OpenDashboard}" FontSize="{DynamicResource AppFontSize11_5}" FontWeight="SemiBold" Foreground="{DynamicResource Accent}"/>
+              <TextBlock Text="&#xE8A7;" FontFamily="Segoe Fluent Icons" FontSize="{DynamicResource AppFontSize11}" Margin="5,0,0,0"
                          Foreground="{DynamicResource Accent}" VerticalAlignment="Center"/>
             </StackPanel>
           </Button>
