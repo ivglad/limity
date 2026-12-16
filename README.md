@@ -4,11 +4,7 @@
 
 Limity shows OmniRoute account quotas in the Windows taskbar. The taskbar strip shows remaining percentages. Click it to open a panel with each account's balance, reset time, reset credits and status. The app works with any providers and accounts that OmniRoute returns with quotas.
 
-Screenshots use demo data.
-
 [![Limity overview](docs/screenshots/overview.png)](docs/screenshots/overview.png)
-
-Individual screenshots are in `docs/screenshots`.
 
 ## Requirements
 
