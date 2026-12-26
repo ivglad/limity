@@ -359,29 +359,27 @@
     <DataTemplate x:Key="ProviderGroupTemplate">
       <StackPanel Margin="0,7,0,13">
         <Grid Margin="2,0,2,6">
-          <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-          </Grid.RowDefinitions>
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
           <TextBlock Text="{Binding Title}" FontSize="{DynamicResource AppFontSize13}" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}"
-                     VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                     VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Title}"/>
           <TextBlock Grid.Column="1" Text="{Binding CountText}" FontSize="{DynamicResource AppFontSize11_5}" Foreground="{DynamicResource TextTertiary}"
                      VerticalAlignment="Center" Margin="6,0,0,0"/>
           <Button Grid.Column="2" Style="{StaticResource StrategyChipStyle}" Click="Strategy_Click"
                   ToolTip="{Binding StrategyTooltip}" Margin="8,0,0,0" Focusable="False"
                   IsEnabled="{Binding CanManageRouting}">
             <StackPanel Orientation="Horizontal">
-              <TextBlock Text="{Binding StrategyLabel}" FontSize="{DynamicResource AppFontSize10_5}" VerticalAlignment="Center"/>
-              <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons" FontSize="{DynamicResource AppFontSize8}" Margin="4,1,0,0"
+              <TextBlock Text="{Binding StrategyLabel}" FontSize="{DynamicResource AppFontSize10_5}" VerticalAlignment="Center"
+                         MaxWidth="108" TextTrimming="CharacterEllipsis"/>
+              <TextBlock Text="&#xE70D;" FontFamily="Segoe Fluent Icons" FontSize="{DynamicResource AppFontSize8}" Margin="4,0,0,0"
                          Foreground="{DynamicResource TextTertiary}" VerticalAlignment="Center"/>
             </StackPanel>
           </Button>
-          <ContentControl Grid.Row="1" Grid.ColumnSpan="3" Margin="0,6,0,0" HorizontalAlignment="Right"
+          <ContentControl Grid.Column="3" Margin="8,0,0,0" VerticalAlignment="Center"
                           Focusable="False" Visibility="Collapsed" Loaded="CodexFastMode_Loaded"
                           DataContextChanged="CodexFastMode_ContextChanged"/>
         </Grid>
