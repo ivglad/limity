@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using Limity.Models;
@@ -41,6 +42,7 @@ public partial class SettingsWindow : Window
 
     public event Action<SettingsChange>? Changed;
     public event Action<string, string>? StrategyChangeRequested;
+    public Func<bool, Task>? CodexFastModeChangeRequested;
     public event Action<AccountMoveRequest>? PriorityMoveRequested;
     public event Action<string, bool>? AccountActiveChangeRequested;
     public Func<Task>? TestConnectionRequested;
@@ -555,7 +557,7 @@ public partial class SettingsWindow : Window
         var routePart = Loc.Language + "|" + (canManageRouting ? "1" : "0") + routing.GlobalFallbackStrategy + "#" + string.Join(";", routing.ProviderStrategies
             .OrderBy(kv => kv.Key)
             .Select(kv => $"{kv.Key}={kv.Value.FallbackStrategy}:{kv.Value.StickyRoundRobinLimit}"));
-        return accountPart + "||" + routePart;
+        return accountPart + "||" + routePart + "|" + routing.CodexServiceMode;
     }
 
     private static Border CreateDivider() =>
@@ -567,28 +569,21 @@ public partial class SettingsWindow : Window
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        var left = new Grid { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
-        left.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        left.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        left.Children.Add(new TextBlock
+        var left = new TextBlock
         {
-            Text = ProviderCatalog.Title(provider),
             FontSize = UiFont.Size(12.5),
-            FontWeight = FontWeights.SemiBold,
-            Foreground = (Brush)FindResource("TextPrimary"),
             VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 12, 0),
             TextTrimming = TextTrimming.CharacterEllipsis
-        });
-        var countText = new TextBlock
-        {
-            Text = QuotaFormat.AccountsCount(accountCount),
-            FontSize = UiFont.Size(11.5),
-            Foreground = (Brush)FindResource("TextTertiary"),
-            Margin = new Thickness(8, 1, 0, 0),
-            VerticalAlignment = VerticalAlignment.Center
         };
-        Grid.SetColumn(countText, 1);
-        left.Children.Add(countText);
+        left.SetResourceReference(TextBlock.ForegroundProperty, "TextPrimary");
+        left.Inlines.Add(new Run(ProviderCatalog.Title(provider)) { FontWeight = FontWeights.SemiBold });
+        var countText = new Run("  " + QuotaFormat.AccountsCount(accountCount))
+        {
+            FontSize = UiFont.Size(11.5)
+        };
+        countText.SetResourceReference(TextElement.ForegroundProperty, "TextTertiary");
+        left.Inlines.Add(countText);
         grid.Children.Add(left);
 
         var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
@@ -642,6 +637,13 @@ public partial class SettingsWindow : Window
             menu.IsOpen = true;
         };
         right.Children.Add(button);
+        if (provider == "codex" && routing.CodexServiceMode is { } mode)
+        {
+            var fastMode = RoutingUi.BuildCodexFastModeSwitch(mode, _canManageRouting,
+                enabled => CodexFastModeChangeRequested?.Invoke(enabled) ?? Task.CompletedTask);
+            fastMode.Margin = new Thickness(14, 0, 0, 0);
+            right.Children.Add(fastMode);
+        }
         Grid.SetColumn(right, 1);
         grid.Children.Add(right);
         return new Border { Padding = new Thickness(12, 8, 12, 6), Child = grid };

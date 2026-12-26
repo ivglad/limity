@@ -278,13 +278,24 @@ public sealed class QuotaService
         }
     }
 
-    public async Task SetProviderStrategyAsync(string provider, string strategy, CancellationToken ct = default)
+    public Task SetProviderStrategyAsync(string provider, string strategy, CancellationToken ct = default) =>
+        UpdateRoutingAsync(() => _client.SetProviderStrategyAsync(provider, strategy, ct), ct);
+
+    public Task SetCodexFastModeAsync(bool enabled, CancellationToken ct = default) =>
+        UpdateRoutingAsync(() =>
+        {
+            if (!State.CanManageRouting)
+                throw new OmniRouteException("Codex fast mode requires management access");
+            return _client.SetCodexFastModeAsync(enabled, ct);
+        }, ct);
+
+    private async Task UpdateRoutingAsync(Func<Task<RoutingState>> update, CancellationToken ct)
     {
         await _gate.WaitAsync(ct);
         try
         {
             _client.Configure(_settings.ServerUrl, CredentialStore.GetToken());
-            var routing = await _client.SetProviderStrategyAsync(provider, strategy, ct);
+            var routing = await update();
             _routing = routing;
             State.Routing = routing;
             SaveCache();
@@ -394,6 +405,7 @@ public sealed class QuotaService
 
     private static bool SameRouting(RoutingState a, RoutingState b)
     {
+        if (a.CodexServiceMode != b.CodexServiceMode) return false;
         if (!string.Equals(a.GlobalFallbackStrategy, b.GlobalFallbackStrategy, StringComparison.Ordinal)) return false;
         if (a.GlobalStickyRoundRobinLimit != b.GlobalStickyRoundRobinLimit) return false;
         if (a.ProviderStrategies.Count != b.ProviderStrategies.Count) return false;

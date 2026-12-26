@@ -235,6 +235,7 @@ public sealed class OmniRouteClient : IDisposable
     {
         var state = new RoutingState();
         if (root.ValueKind != JsonValueKind.Object) return state;
+        state.CodexServiceMode = ReadCodexServiceMode(root);
         state.GlobalFallbackStrategy = NullIfEmpty(Str(root, "fallbackStrategy")) ?? "";
         var sticky = Num(root, "stickyRoundRobinLimit");
         state.GlobalStickyRoundRobinLimit = sticky.HasValue ? (int)Math.Round(sticky.Value) : null;
@@ -258,18 +259,43 @@ public sealed class OmniRouteClient : IDisposable
         return state;
     }
 
+    private static string? ReadCodexServiceMode(JsonElement settings)
+    {
+        if (settings.TryGetProperty("codexServiceTier", out var tier))
+        {
+            if (tier.ValueKind == JsonValueKind.True) return "priority";
+            if (tier.ValueKind == JsonValueKind.False) return "none";
+            if (tier.ValueKind == JsonValueKind.Object)
+            {
+                if (!tier.TryGetProperty("enabled", out var enabled) || enabled.ValueKind != JsonValueKind.True)
+                    return "none";
+                return Str(tier, "tier")?.Trim().ToLowerInvariant() switch
+                {
+                    "default" => "default",
+                    "flex" => "flex",
+                    "ultrafast" => "ultrafast",
+                    _ => "priority"
+                };
+            }
+        }
+        if (settings.TryGetProperty("codexFastServiceTier", out var legacy))
+        {
+            if (legacy.ValueKind == JsonValueKind.True) return "priority";
+            if (legacy.ValueKind == JsonValueKind.False) return "none";
+        }
+        return null;
+    }
+
     /// <summary>
     /// Updates the per-provider account strategy override. Reads the current settings
     /// first so other providers, plan weights and unknown fields survive the write.
     /// Retries when OmniRoute reports an optimistic-concurrency conflict.
     /// </summary>
-    public async Task<RoutingState> SetProviderStrategyAsync(string provider, string? strategy, CancellationToken ct = default)
+    public Task<RoutingState> SetProviderStrategyAsync(string provider, string? strategy, CancellationToken ct = default)
     {
         var clean = string.IsNullOrWhiteSpace(strategy) ? "" : strategy.Trim().ToLowerInvariant();
-        for (int attempt = 0; attempt < 3; attempt++)
+        return UpdateRoutingSettingsAsync(root =>
         {
-            using var doc = await SendAsync(HttpMethod.Get, "/api/settings", ct);
-            var root = doc.RootElement;
             var strategies = new JsonObject();
             if (root.ValueKind == JsonValueKind.Object &&
                 root.TryGetProperty("providerStrategies", out var current) &&
@@ -301,8 +327,41 @@ public sealed class OmniRouteClient : IDisposable
             if (clean.Length == 0 && target.Count == 0) strategies.Remove(provider);
             else strategies[provider] = target;
 
-            var body = new JsonObject { ["providerStrategies"] = strategies };
-            var revision = Num(root, "settingsRevision");
+            return new JsonObject { ["providerStrategies"] = strategies };
+        }, ct);
+    }
+
+    public async Task<RoutingState> SetCodexFastModeAsync(bool enabled, CancellationToken ct = default)
+    {
+        var state = await UpdateRoutingSettingsAsync(root =>
+        {
+            var mode = root.ValueKind == JsonValueKind.Object ? ReadCodexServiceMode(root) : null;
+            if (mode == null) throw new OmniRouteException("Codex service tier setting is unavailable");
+            if (enabled == (mode == "priority")) return null;
+
+            var tier = root.TryGetProperty("codexServiceTier", out var current) &&
+                current.ValueKind == JsonValueKind.Object
+                ? JsonNode.Parse(current.GetRawText())!.AsObject()
+                : new JsonObject();
+            tier["enabled"] = enabled;
+            if (enabled) tier["tier"] = "priority";
+            return new JsonObject { ["codexServiceTier"] = tier };
+        }, ct);
+        if (state.CodexServiceMode == null || (state.CodexServiceMode == "priority") != enabled)
+            throw new OmniRouteException("OmniRoute did not confirm the requested Codex fast mode");
+        return state;
+    }
+
+    private async Task<RoutingState> UpdateRoutingSettingsAsync(
+        Func<JsonElement, JsonObject?> createPatch, CancellationToken ct)
+    {
+        for (int attempt = 0; attempt < 3; attempt++)
+        {
+            using var doc = await SendAsync(HttpMethod.Get, "/api/settings", ct);
+            var root = doc.RootElement;
+            var body = createPatch(root);
+            if (body == null) return ParseRoutingState(root);
+            var revision = Num(root, "settingsRevision") ?? Num(root, "revision");
             if (revision.HasValue) body["expectedRevision"] = (long)Math.Round(revision.Value);
 
             try

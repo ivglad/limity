@@ -93,6 +93,7 @@ public sealed class ProviderRoutingOverride
 
 public sealed class RoutingState
 {
+    public string? CodexServiceMode { get; set; }
     public string GlobalFallbackStrategy { get; set; } = "";
     public int? GlobalStickyRoundRobinLimit { get; set; }
     public Dictionary<string, ProviderRoutingOverride> ProviderStrategies { get; set; } = new();

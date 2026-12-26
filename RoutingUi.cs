@@ -1,5 +1,7 @@
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using Limity.Models;
 
@@ -7,6 +9,62 @@ namespace Limity;
 
 public static class RoutingUi
 {
+    public static FrameworkElement BuildCodexFastModeSwitch(string mode, bool canManage, Func<bool, Task> save)
+    {
+        var title = Loc.T("S_Codex_FastMode");
+        var tooltip = Loc.T(mode switch
+        {
+            "flex" => "S_Codex_FastModeFlexTip",
+            "default" => "S_Codex_FastModeDefaultTip",
+            "ultrafast" => "S_Codex_FastModeUltrafastTip",
+            _ => "S_Codex_FastModeTip"
+        });
+        if (!canManage) tooltip += "\n" + Loc.T("S_Strategy_ReadOnlyTip");
+        var row = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center,
+            ToolTip = tooltip
+        };
+        var label = new TextBlock
+        {
+            Text = title,
+            Margin = new Thickness(0, 0, 8, 0),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        label.SetResourceReference(TextBlock.FontSizeProperty, "AppFontSize11_5");
+        label.SetResourceReference(TextBlock.ForegroundProperty, "TextTertiary");
+        row.Children.Add(label);
+        var toggle = new CodexFastModeToggle(save)
+        {
+            IsChecked = mode == "priority",
+            IsEnabled = canManage,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        toggle.SetResourceReference(FrameworkElement.StyleProperty, "ToggleSwitchStyle");
+        AutomationProperties.SetName(toggle, title);
+        row.Children.Add(toggle);
+        return row;
+    }
+
+    private sealed class CodexFastModeToggle(Func<bool, Task> save) : ToggleButton
+    {
+        protected override async void OnToggle()
+        {
+            if (!IsEnabled) return;
+            IsEnabled = false;
+            try
+            {
+                // Both views rebuild from the server-confirmed routing state.
+                await save(IsChecked != true);
+            }
+            finally
+            {
+                IsEnabled = true;
+            }
+        }
+    }
+
     public static ContextMenu BuildMenu(string provider, RoutingState? routing, Action<string> onSelect)
     {
         var menu = new ContextMenu();

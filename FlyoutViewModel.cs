@@ -528,6 +528,7 @@ public sealed class FlyoutViewModel : ViewModelBase
           .Append(state.CanManageRouting ? '1' : '0').Append('|')
           .Append(settings.LowQuotaThreshold).Append('|').Append(settings.FullThresholdPercent).Append('|');
         sb.Append(routing.GlobalFallbackStrategy).Append('|');
+        sb.Append(routing.CodexServiceMode).Append('|');
         foreach (var kv in routing.ProviderStrategies.OrderBy(k => k.Key, StringComparer.Ordinal))
             sb.Append(kv.Key).Append('=').Append(kv.Value.FallbackStrategy).Append(':').Append(kv.Value.StickyRoundRobinLimit).Append(';');
         sb.Append('|');

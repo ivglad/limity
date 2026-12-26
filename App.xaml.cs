@@ -10,6 +10,7 @@ namespace Limity;
 
 public partial class App : Application
 {
+    private bool _savingCodexFastMode;
     private Mutex? _mutex;
     private readonly SettingsStore _store = new();
     private AppSettings _settings = new();
@@ -105,6 +106,7 @@ public partial class App : Application
         _flyout.DashboardRequested += () => OpenDashboard(null);
         _flyout.ProviderRequested += OpenDashboard;
         _flyout.StrategyChangeRequested += (provider, strategy) => _ = ApplyStrategyAsync(provider, strategy);
+        _flyout.CodexFastModeChangeRequested = ApplyCodexFastModeAsync;
         _flyout.PriorityMoveRequested += request => _ = ApplyMoveAsync(request);
         _flyout.VisibilityChanged += OnFlyoutVisibilityChanged;
 
@@ -505,6 +507,7 @@ public partial class App : Application
         var win = new SettingsWindow(_settings, _quota.State, _theme.IsDark);
         win.Changed += OnSettingsChanged;
         win.StrategyChangeRequested += (provider, strategy) => _ = ApplyStrategyAsync(provider, strategy);
+        win.CodexFastModeChangeRequested = ApplyCodexFastModeAsync;
         win.PriorityMoveRequested += request => _ = ApplyMoveAsync(request);
         win.AccountActiveChangeRequested += (accountId, active) => _ = ApplyAccountActiveAsync(accountId, active);
         win.TestConnectionRequested = async () => { await _quota.RefreshAsync(live: true, userInitiated: true); };
@@ -607,6 +610,31 @@ public partial class App : Application
         {
             Log.Error($"Routing strategy update failed for {provider}", ex);
             NotifyRoutingError(Loc.T("S_Error_StrategyFailed"));
+        }
+    }
+
+    private async Task ApplyCodexFastModeAsync(bool enabled)
+    {
+        if (_savingCodexFastMode) return;
+        _savingCodexFastMode = true;
+        try
+        {
+            await _quota.SetCodexFastModeAsync(enabled);
+        }
+        catch (OmniRouteAuthException ex) when (ex.IsScopeInsufficient)
+        {
+            Log.Error("Codex fast mode update failed", ex);
+            NotifyRoutingError(ScopeMessage(ex));
+            _ = _quota.RefreshConnectionsAsync(force: true);
+        }
+        catch (Exception ex)
+        {
+            Log.Error("Codex fast mode update failed", ex);
+            NotifyRoutingError(Loc.T("S_Error_CodexFastModeFailed"));
+        }
+        finally
+        {
+            _savingCodexFastMode = false;
         }
     }
 

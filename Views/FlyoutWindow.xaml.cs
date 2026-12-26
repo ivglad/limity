@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -20,6 +21,7 @@ public partial class FlyoutWindow : Window
     public event Action? DashboardRequested;
     public event Action<string>? ProviderRequested;
     public event Action<string, string>? StrategyChangeRequested;
+    public Func<bool, Task>? CodexFastModeChangeRequested;
     public event Action<AccountMoveRequest>? PriorityMoveRequested;
     public event Action? VisibilityChanged;
 
@@ -236,6 +238,22 @@ public partial class FlyoutWindow : Window
         menu.PlacementTarget = element;
         menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom;
         menu.IsOpen = true;
+    }
+
+    private void CodexFastMode_ContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        var host = (ContentControl)sender;
+        if (e.NewValue is ProviderGroupVM { ProviderId: "codex" } group && group.Routing.CodexServiceMode is { } mode)
+        {
+            host.Content = RoutingUi.BuildCodexFastModeSwitch(mode, group.CanManageRouting,
+                enabled => CodexFastModeChangeRequested?.Invoke(enabled) ?? Task.CompletedTask);
+            host.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            host.Content = null;
+            host.Visibility = Visibility.Collapsed;
+        }
     }
 
     private void PriorityUp_Click(object sender, RoutedEventArgs e) => MovePriority(sender, above: true, e);

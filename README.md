@@ -25,6 +25,8 @@ The token is stored in Windows Credential Manager. Settings, cached quotas and l
 
 The taskbar strip shows remaining quota for every visible account. Click it to open the panel, right-click it or use the tray icon for the menu. Settings let you hide accounts, change the refresh interval, quota colors, notifications, interface font and text size (90–110%), and manage OmniRoute routing: account selection strategy, priority and connection state. Changing routing requires an admin-scoped token; a read token allows viewing quotas only.
 
+In the quota panel and settings, **Fast mode** under Codex sets OmniRoute’s global Priority tier for supported models. Turning it off restores per-account defaults. An explicit tier in the request takes precedence.
+
 If the server is temporarily unavailable, the app shows the last cached values.
 
 ## Build from source
