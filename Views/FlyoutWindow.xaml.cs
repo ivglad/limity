@@ -240,10 +240,19 @@ public partial class FlyoutWindow : Window
         menu.IsOpen = true;
     }
 
-    private void CodexFastMode_ContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+    private void CodexFastMode_Loaded(object sender, RoutedEventArgs e)
     {
         var host = (ContentControl)sender;
-        if (e.NewValue is ProviderGroupVM { ProviderId: "codex" } group && group.Routing.CodexServiceMode is { } mode)
+        // A data template can inherit its initial context before its event handlers are connected.
+        if (host.Content == null) UpdateCodexFastMode(host, host.DataContext);
+    }
+
+    private void CodexFastMode_ContextChanged(object sender, DependencyPropertyChangedEventArgs e) =>
+        UpdateCodexFastMode((ContentControl)sender, e.NewValue);
+
+    private void UpdateCodexFastMode(ContentControl host, object? context)
+    {
+        if (context is ProviderGroupVM { ProviderId: "codex" } group && group.Routing.CodexServiceMode is { } mode)
         {
             host.Content = RoutingUi.BuildCodexFastModeSwitch(mode, group.CanManageRouting,
                 enabled => CodexFastModeChangeRequested?.Invoke(enabled) ?? Task.CompletedTask);
