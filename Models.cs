@@ -20,6 +20,7 @@ public sealed class AppSettings
     public int FontSizePercent { get; set; } = 100;
     public string Theme { get; set; } = "system"; // system | dark | light
     public bool ShowTaskbarStrip { get; set; } = true;
+    public bool ShowTrayIcon { get; set; } = true;
     public string StripPosition { get; set; } = "auto"; // auto | left | right
     public bool ShowStoppedAccounts { get; set; } = true;
     public string ColorLow { get; set; } = "";

@@ -571,6 +571,10 @@ public partial class App : Application
                 _flyout?.Hide();
             }
         }
+        if (change.HasFlag(SettingsChange.Tray))
+        {
+            _tray.Update(_quota.State, _settings, _theme.SystemDark);
+        }
     }
 
     private void RefreshAppearance()

@@ -11,6 +11,7 @@ public sealed class TrayIconService : IDisposable
     private Icon? _currentIcon;
     private string _iconKey = "";
     private bool _dark = true;
+    private bool _visible;
 
     public event Action? LeftClick;
     public event Action? RightClick;
@@ -19,7 +20,7 @@ public sealed class TrayIconService : IDisposable
     {
         _icon = new NotifyIcon
         {
-            Visible = true,
+            Visible = false,
             Text = "Limity",
         };
         UpdateIcon(true, "full", new AppSettings());
@@ -33,6 +34,12 @@ public sealed class TrayIconService : IDisposable
     public void Update(AppState state, AppSettings settings, bool dark)
     {
         _dark = dark;
+        if (_visible != settings.ShowTrayIcon)
+        {
+            _visible = settings.ShowTrayIcon;
+            _icon.Visible = _visible;
+        }
+        if (!_visible) return;
         string status = "gray";
         if (state.Status is ConnectionStatusKind.Offline or ConnectionStatusKind.AuthError or ConnectionStatusKind.NotConfigured)
             status = "gray";
@@ -182,6 +189,7 @@ public sealed class TrayIconService : IDisposable
 
     public void ShowBalloon(string title, string text, ToolTipIcon icon = ToolTipIcon.Info)
     {
+        if (!_visible) return;
         try
         {
             _icon.ShowBalloonTip(5000, title, text, icon);
@@ -197,6 +205,7 @@ public sealed class TrayIconService : IDisposable
         try
         {
             _icon.Visible = false;
+            _visible = false;
             _icon.Dispose();
             if (_currentIcon != null)
             {

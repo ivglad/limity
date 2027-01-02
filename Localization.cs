@@ -63,6 +63,8 @@ public static class Loc
         ["S_Settings_LiveRefreshDesc"] = ("Обновлять квоты при открытии панели, не чаще раза в 5 минут", "Fetch fresh quotas when the panel opens, at most once every 5 minutes"),
         ["S_Settings_ShowStrip"] = ("Показывать блок квот в панели задач", "Show quota strip in the taskbar"),
         ["S_Settings_ShowStripDesc"] = ("Показывать проценты в панели задач", "Show quota percentages on the taskbar"),
+        ["S_Settings_ShowTrayIcon"] = ("Показывать иконку в трее", "Show tray icon"),
+        ["S_Settings_ShowTrayIconDesc"] = ("Значок Limity в области уведомлений рядом с часами", "Limity icon in the notification area next to the clock"),
         ["S_Settings_StripPosition"] = ("Положение блока квот", "Quota strip position"),
         ["S_Settings_StripPositionDesc"] = ("Авто ставит блок в свободное место. «Слева» и «Справа» ставят его у края панели.", "Auto places the strip in available space. Left and Right pin it to a taskbar edge."),
         ["S_Settings_StripAuto"] = ("Авто", "Auto"),

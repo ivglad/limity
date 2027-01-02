@@ -25,7 +25,8 @@ public enum SettingsChange
     Palette = 256,
     Title = 512,
     Language = 1024,
-    Font = 2048
+    Font = 2048,
+    Tray = 4096
 }
 
 public partial class SettingsWindow : Window
@@ -114,6 +115,7 @@ public partial class SettingsWindow : Window
         UpdateFontSizeControls();
         LiveRefreshToggle.IsChecked = _settings.LiveRefreshOnOpen;
         StripToggle.IsChecked = _settings.ShowTaskbarStrip;
+        TrayToggle.IsChecked = _settings.ShowTrayIcon;
         LowAlertToggle.IsChecked = _settings.LowQuotaAlert;
         ResetNotifyToggle.IsChecked = _settings.ResetNotifications;
         StartupToggle.IsChecked = _settings.StartWithWindows;
@@ -346,6 +348,11 @@ public partial class SettingsWindow : Window
         {
             _settings.ShowTaskbarStrip = StripToggle.IsChecked == true;
             Changed?.Invoke(SettingsChange.Strip);
+        }
+        else if (ReferenceEquals(sender, TrayToggle))
+        {
+            _settings.ShowTrayIcon = TrayToggle.IsChecked == true;
+            Changed?.Invoke(SettingsChange.Tray);
         }
         else if (ReferenceEquals(sender, LowAlertToggle))
         {
